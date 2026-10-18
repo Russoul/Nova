@@ -247,7 +247,7 @@ ī ::= · | t, ī | 𝕥, ī       // index spine: external and inductive arg
 ## Judgement forms
 
 // The grammar of the judgements listed in Judgements below.
-J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ Γ ctx
+J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
     | σ : Γ ⇒ Γ | σ ≐ σ : Γ ⇒ Γ
     | σ : Γ ⇒ Γ norm | σ ≐ σ : Γ ⇒ Γ norm
     | Γ ⊦ t type ℓ | Γ ⊦ t type | Γ ⊦ t ≐ t type | Σ Γ ⊦ t type ℓ | Σ Γ ⊦ t type | Σ Γ ⊦ t ≐ t type
@@ -421,8 +421,8 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ Γ ctx
 Σ sig
 
 Σ sig
--------      // elided everywhere else: AMBIENT SIGNATURE
-Σ Γ ctx
+---------      // elided everywhere else: AMBIENT SIGNATURE
+Σ ⊦ Γ ctx
 
 Γ₀ ctx      Γ₁ ctx
 ------------------
