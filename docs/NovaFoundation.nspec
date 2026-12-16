@@ -319,7 +319,7 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 //   (CONGRUENCE below) — ctx-ext-cong, sub-ext-cong, tel-ext-cong,
 //   sp-ext-cong, qctx-ext-cong, poly-prod-cong, … — together with the
 //   extensionality rules of the two substitution calculi
-//   (sub-extensional, qsub-extensional).
+//   (sub-cons-unique, qsub-extensional).
 //
 //   THE EQUIVALENCE structure of the element judgement is three RULES,
 //   el-refl, el-sym and el-trans (Elements); the type judgement's are
@@ -363,7 +363,7 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 //   and el-sub states el-sub-cong, the MASTER congruence. Rules whose
 //   conclusion is ALREADY an equation — the computation rules (β), the
 //   uniqueness rules (η), the irrelevance, extensionality, lift,
-//   restrict, coercion, injectivity and reflection rules — state no
+//   restrict, coercion and reflection rules — state no
 //   second rule. One equation about a former may be STRONGER than its
 //   congruence and is then a rule of its own (el-zero-e-cong).
 //
@@ -383,7 +383,7 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 //   (the Ω-formers and propositional extensionality). The former names
 //   the connective or constructor, and the kind distinguishes
 //   introduction (i), elimination (e), computation (beta), uniqueness
-//   (eta), congruence (cong), injectivity (inj), substitution action
+//   (eta), congruence (cong), substitution action
 //   (sub), coercion (coe) and the level's monotonicity (lift). A -cong
 //   name denotes the congruence a former rule STATES (THE CONGRUENCE
 //   CONVENTION) and is not displayed; a -cong rule that IS displayed
@@ -558,11 +558,12 @@ l̄ distinct      |l̄| = |Δ|      l ∈ l̄      l ∉ l̄
 // Γ ⊦ Δ tel ω, l̄ distinct and |l̄| = |Δ| — and, for an EQUATION with a
 // former on either side, the same for that side (the two forms of the
 // lemma are proved together). This is not evident: Γ ⊦ A → B type ω
-// need not come from ty-pi — it may come from ty-coe along an
-// equation that el-reflect read off a hypothesis, from ty-lift, or
-// from a substitution equation — so the components are recovered by
-// following every rule. PROOF SKETCH. The former rules pass their
-// components through their premises. The delicate cases are the ones
+// need not come from ty-pi — it may come from ty-lift or a coercion,
+// and A → B may stand as the side of an equation that el-reflect
+// read off a hypothesis, or of a substitution equation — so the
+// components are recovered by following every rule. PROOF SKETCH.
+// The former rules pass their components through their premises.
+// The delicate cases are the ones
 // every extensional theory has: el-reflect, where the equation comes
 // from an inhabitant s of a proposition and the parts are read off
 // the proposition's own formation (which is part of the derivation of
@@ -586,10 +587,8 @@ l̄ distinct      |l̄| = |Δ|      l ∈ l̄      l ∉ l̄
 // inversion of A → B type gives Γ ▷ A ⊦ B type ω; el-sigma-e₂ concludes
 // at B[id, t .π₁] from t : A × B alone because inversion of A × B type ω
 // gives B; el-reflect concludes a₀ ≐ a₁ : A from s : (a₀ ≡ a₁ ∈ A)
-// alone because inversion of the proposition gives the sides at A; an
-// injectivity rule hypothesises the equation of the composites alone,
-// because it presupposes the composites and inversion gives their
-// components. The premises kept although well-formedness would not
+// alone because inversion of the proposition gives the sides at A.
+// The premises kept although well-formedness would not
 // need them are the handles of the CONGRUENCE convention. The setoid model
 // validates the same entailments semantically — a true equation has a
 // type for its type slot and sides that are members of it — which is
@@ -796,7 +795,7 @@ x ∉ Σ
 # Substitutions
 
 //
-// SUBSTITUTION EQUALITY IS EXTENSIONAL (sub-extensional below, with
+// SUBSTITUTION EQUALITY IS EXTENSIONAL (sub-cons-unique below, with
 // sub-empty-unique): σ₀ ≐ σ₁ : Γ ⇒ Θ says the variable images agree.
 // The other equations of the calculus (sub-id-empty, sub-eta,
 // sub-id-pre/-post, sub-assoc, sub-wk-ext, sub-empty-comp,
@@ -816,7 +815,7 @@ x ∉ Σ
 σ₀ : Γ₀ ⇒ Γ₁ ▷ A      σ₁ : Γ₀ ⇒ Γ₁ ▷ A
 ↑ ∘ σ₀ ≐ ↑ ∘ σ₁ : Γ₀ ⇒ Γ₁
 Γ₀ ⊦ ☐₀[σ₀] ≐ ☐₀[σ₁] : A[↑ ∘ σ₁]
---------------------------------------- (sub-extensional)
+--------------------------------------- (sub-cons-unique)
 σ₀ ≐ σ₁ : Γ₀ ⇒ Γ₁ ▷ A
 
 Γ₁ ⊦ A type ω
@@ -838,11 +837,11 @@ id : Γ ⇒ Γ
 ---------------- (sub-wk)
 ↑ : Γ ▷ A ⇒ Γ
 
------------------- (sub-id-empty)
+------------------ (sub-id-empty) // ADM by sub-empty-unique
 id ≐ · : ε ⇒ ε
 
 Γ ⊦ A type ω
------------------------------- (sub-eta) // ADM (sub-extensional)
+------------------------------ (sub-eta) // ADM by sub-cons-unique
 ↑, ☐₀ ≐ id : Γ ▷ A ⇒ Γ ▷ A
 
 σ : Γ₀ ⇒ Γ₁
@@ -866,27 +865,30 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 ↑ ∘ (σ, t) ≐ σ : Γ₀ ⇒ Γ₁
 
 σ : Γ₀ ⇒ ε
----------------------- (sub-empty-comp) // ADM
+---------------------- (sub-empty-comp) // ADM by sub-empty-unique
 · ∘ σ ≐ · : Γ₀ ⇒ ε
 
 Γ₂ ⊦ A type ω
 τ : Γ₀ ⇒ Γ₁
 σ : Γ₁ ⇒ Γ₂
 Γ₁ ⊦ t : A[σ]
------------------------------------------- (sub-ext-post) // ADM
+------------------------------------------ (sub-ext-post) // ADM by sub-cons-unique
 (σ, t) ∘ τ ≐ (σ ∘ τ, t[τ]) : Γ₀ ⇒ Γ₂ ▷ A
 
 σ : Γ₀ ⇒ Γ₁
 Γ₁ ⊦ A type ω
-------------------------------------- (sub-lift) // natural substitution (admissible)
+------------------------------------- (sub-lift) // natural substitution (definition)
+σ ▷ A : Γ₀ ▷ A[σ] ⇒ Γ₁ ▷ A
 σ ▷ A ≐ (σ ∘ ↑, ☐₀) : Γ₀ ▷ A[σ] ⇒ Γ₁ ▷ A
 
 Γ ctx
----------------- (sub-wk-iter-zero)
+---------------- (sub-wk-iter-zero) // definition
+↑⁰ : Γ ⇒ Γ
 ↑⁰ ≐ id : Γ ⇒ Γ
 
 ↑ⁱ : Γ ⇒ Θ      Γ ⊦ A type ω
---------------------------- (sub-wk-iter-suc)
+--------------------------- (sub-wk-iter-suc) // definition
+↑ⁱ⁺¹ : Γ ▷ A ⇒ Θ
 ↑ⁱ⁺¹ ≐ ↑ⁱ ∘ ↑ : Γ ▷ A ⇒ Θ
 
 σ : Γ₀ ⇒ Γ₁
@@ -994,7 +996,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // ℓ a level (Levels) — and related to the universes by the
 // BRIDGE below. This section holds what is GENERIC to types: the
 // universe former and the bridge, cumulativity, type equality,
-// substitution, coercion, and the injectivity commitment.
+// substitution, coercion, and the status of injectivity.
 //
 //  * A CUMULATIVE TOWER 𝕌₀ : 𝕌₁ : 𝕌₂ : … — each universe a type one
 //    level up, never at its own level (Girard), and each a
@@ -1047,9 +1049,8 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // ty-lift and univ-eq-i; the former code-restrict is univ-eq-i
 // itself.) SEMANTICS: the codes of level ℓ are a sub-collection of
 // those of level ℓ+1 (the setoid model's `el` embedding is an
-// inclusion); the level is a property of the CODE, so equal codes
-// have equal levels (ty-coe, below), and type equality restricted to
-// a level is that level's own — exactly univ-eq-i. Cumulativity acts
+// inclusion), and type equality restricted to a level is that
+// level's own — exactly univ-eq-i. Cumulativity acts
 // at the ROOT of a type only: a function into 𝕌ℓ is not thereby a
 // function into 𝕌(ℓ + 1) (η-expand it); a context entry at 𝕌ℓ is not one
 // at 𝕌(ℓ + 1).
@@ -1083,8 +1084,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // Γ ⊦ A₀ ≐ A₁ type is an EQUIVALENCE, level-free, presupposing that
 // both sides are types; its congruences are the -cong rules of the
 // type formers (CONGRUENCE, conventions), and the bridge above
-// relates it to the universes' equations. ty-coe moves a level
-// across it: the level is a property of the code (SEMANTICS above).
+// relates it to the universes' equations.
 
 Γ ⊦ A type ω
 ------------------ (ty-refl)
@@ -1097,11 +1097,6 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 Γ ⊦ A₀ ≐ A₁ type      Γ ⊦ A₁ ≐ A₂ type
 ---------------------------------------- (ty-trans) // via A₁
 Γ ⊦ A₀ ≐ A₂ type
-
-Γ ⊦ A₀ ≐ A₁ type
-Γ ⊦ A₀ type ℓ
------------------- (ty-coe)
-Γ ⊦ A₁ type ℓ
 
 ## Substitution
 
@@ -1149,71 +1144,42 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 
 //
 // The congruence rules run downward: equal components give equal
-// composites. The INJECTIVITY rules — ty-pi-inj, ty-sigma-inj,
-// ty-sum-inj and ty-quot-inj at their formers below, ty-rec-inj,
-// ty-qiit-inj and ty-nu-inj at theirs — run upward: equal composites
-// give equal components. They are NOT derivable from the rest of the theory — in
-// the plain set-theoretic model (types as sets, function types as sets
-// of graphs) the hypothesis h : ((𝟙 → 𝟘) ≡ (ℕ → 𝟘) ∈ 𝕌₀) is satisfiable
-// (both function spaces are the empty set), yet 𝟙 ≐ ℕ is refuted, so
-// before these rules the composite equality was derivable in a context
-// where the component equality was not. Adding them is a semantic
-// commitment, and it is the one this file's preface already makes: a
-// type denotes a structural CODE (the setoid model's code
-// universes), so two Π-types are equal exactly when their heads and
-// components are — the rules are the meta's ordinary constructor
-// injectivity, read back through the interpretation — and likewise
-// for the other formers. (The PROP summand is the deliberate
-// exception: its equality is extensional, and it has no injectivity —
-// see PROP-CUMULATIVITY and the prop-cluster note below.)
-// Under that semantics these rules are sound;
-// models that collapse structurally distinct types (the set-theoretic
-// one above) are hereby excluded, and the code-universe model shows
-// the exclusion is not vacuous: all the rules hold in it at once.
-// A concrete consequence:
-// a context hypothesizing (𝟙 → 𝟘) ≡ (ℕ → 𝟘) ∈ 𝕌₀ is now INCONSISTENT
-// (𝟙 ≐ ℕ gives Z ≐ S Z : ℕ via el-one-prop and coercion, and a ℕ-elim
-// discriminator into 𝕌₀ turns that into an inhabitant of 𝟘).
+// composites. NO rule runs upward: the theory never concludes equal
+// components from an equal composite, for no former. Injectivity of
+// the type formers is a property of MODELS. It holds where a type
+// denotes a structural CODE (the setoid model's code universes;
+// Allen-style type systems, whose type equality is a structural
+// relation on evaluated names) and fails where a type denotes its
+// extension (types as sets; types as PERs compared as relations):
+// there (𝟙 → 𝟘) and (ℕ → 𝟘) are one type, both empty, while 𝟙 ≐ ℕ is
+// refuted. The theory is sound for both kinds. Nor is injectivity
+// admissible: in the set-theoretic model a context hypothesising
+// h : ((𝟙 → 𝟘) ≡ (ℕ → 𝟘) ∈ 𝕌₀) is satisfiable, so there the composite
+// equality is derivable (el-reflect, univ-eq-e) and the component
+// equality is not. For CLOSED types it is a metatheorem of the term
+// model, by canonicity through a structural-code model.
 //
 // Notes:
-//  * The codomain/relation components are concluded UNDER the domain —
-//    this is what keeps the rules compatible with empty-domain
-//    collapses (𝟘 → 𝟙 ≐ 𝟘 → ℕ is harmless: under a 𝟘-hypothesis the
-//    component 𝟙 ≐ ℕ is derivable by absurdity anyway).
-//  * Quotient relations are Ω-valued, so the relation components are
-//    compared at Ω, where judgemental equality IS logical equivalence
-//    (code-prop-eq). Quotient type equality therefore coincides with
-//    NuPRL's iff-based one — obtained through structural rules rather
-//    than a bespoke clause. This does not compromise a universe's
-//    structural discipline: it is structural in its FORMERS and
-//    extensional in its element slots (≐ on elements is extensional
-//    via reflection); the Ω-slot in ty-quot is the same pattern, and
-//    the prop summand (PROP-CUMULATIVITY) the same pattern once more.
-//  * class stays NON-injective: class a ≐ class b : A / R does not
+//  * class is NON-injective: class a ≐ class b : A / R does not
 //    entail a ≐ b — that is the entire point of quotients.
-//  * The PROP cluster (∥-∥ and ≡, lifted by prop-lift) has NO
-//    injectivity rules: Ω is the anti-structural universe, compared
-//    by inhabitation alone (see the Ω block in the element rules) —
-//    a property of each universe's own equality on the prop summand,
-//    not of a wrapper. Equality is
-//    Ω-VALUED, so it
-//    inherits this: there is no eq-injectivity — code-prop-eq makes
-//    (Z ≡ Z ∈ ℕ) ≐ (S Z ≡ S Z ∈ ℕ) : Ω (both true), while the
-//    endpoint equalities Z ≐ S Z are refutable.
+//  * The PROP cluster (∥-∥ and ≡, lifted by prop-lift) is
+//    ANTI-injective: Ω is compared by inhabitation alone (see the Ω
+//    block in the element rules), and equality is Ω-VALUED, so
+//    code-prop-eq makes (Z ≡ Z ∈ ℕ) ≐ (S Z ≡ S Z ∈ ℕ) : Ω (both true)
+//    while the endpoint equality Z ≐ S Z is refutable.
 //  * No-confusion (a Π-type is never equal to ℕ, a Σ-type, ...) is NOT
 //    expressible as a rule of this positive inference system, and in
 //    inconsistent contexts it is false. It remains a meta-property of
 //    consistent contexts, inherited from the meta's no-confusion for
 //    the code universes.
-//  * S-injectivity and pair-injectivity need no rules: they are already
+//  * S-injectivity and pair-injectivity need no rules: they are
 //    derivable (congruence with a ℕ-elim predecessor, respectively the
 //    projections). Ditto inj₁/inj₂-injectivity and -disjointness:
 //    injectivity by a ⊎-elim retraction at constant motive A whose
 //    right case returns a fixed default (the compared element itself
 //    serves), disjointness by a ⊎-elim discriminator at constant
 //    motive ℕ (Z left, S Z right) followed by the standard Z ≐ S Z
-//    refutation. The TYPE former ⊎ is injective by rule (ty-sum-inj),
-//    like every other structural former.
+//    refutation.
 
 # Elements
 
@@ -1435,9 +1401,6 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 //   * (existence) every Γ ⊦ Δ tel is one at some finite ℓ — a
 //     telescope is finite and every type has a finite level; take the
 //     greatest and raise.
-//   * (congruence) Γ ⊦ Δ₀ ≐ Δ₁ tel and Γ ⊦ Δ₀ tel ℓ give Γ ⊦ Δ₁ tel ℓ,
-//     by ty-coe entrywise (the right entry read over the left prefix
-//     by coercion).
 //   * (substitution, coercion) tel-sub, tel-coe-ctx and tel-eq-coe-ctx
 //     hold at every level, as stated: levels are literals, a
 //     substitution moves none.
@@ -1458,7 +1421,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 
 Γ₁ ⊦ A ◁ Δ tel ω
 σ : Γ₀ ⇒ Γ₁
----------------------------------------------------------
+-----------------------------------------------------------------
 σ · (A ◁ Δ) ≐ (σ ▷ A) · Δ : (Γ₀ ▷ A[σ]) · Δ[σ ▷ A] ⇒ (Γ₁ ▷ A) · Δ
 
 Γ ⊦ Δ tel ω
@@ -1806,7 +1769,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // instantiated body, the ⋆ typed by el-eq-i at the reflexive
 // instance a ≡ a, so a let and its unfolding are interchangeable
 // everywhere. NOT a type former — nothing is introduced or
-// eliminated, hence no eta and no injectivity — and DEFINABLE:
+// eliminated, hence no eta — and DEFINABLE:
 // let a b ≐ ((λ (λ b)) a) ⋆ (two el-pi-beta steps compute the
 // encoding to b[id, a, ⋆]; ty-pi forms its Π-types from what the
 // premises yield). Retained like ℕ and (/) for
@@ -1824,11 +1787,6 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 Γ ▷ A ▷ (☐₀ ≡ a[↑] ∈ A[↑]) ⊦ b : B
 ---------------------------------------------- (el-let-beta)
 Γ ⊦ let a b ≐ b[id, a, ⋆] : B[id, a, ⋆]
-
-Γ ⊦ A₀ → B₀ ≐ A₁ → B₁ type
------------------------------- (ty-pi-inj)
-Γ ⊦ A₀ ≐ A₁ type
-Γ ▷ A₁ ⊦ B₀ ≐ B₁ type
 
 Γ₁ ⊦ A type ω
 Γ₁ ▷ A ⊦ B type ω
@@ -1892,11 +1850,6 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 Γ ⊦ t : A × B
 ------------------------------------ (el-sigma-eta)
 Γ ⊦ (t .π₁ , t .π₂) ≐ t : A × B
-
-Γ ⊦ A₀ × B₀ ≐ A₁ × B₁ type
------------------------------- (ty-sigma-inj)
-Γ ⊦ A₀ ≐ A₁ type
-Γ ▷ A₁ ⊦ B₀ ≐ B₁ type
 
 Γ₁ ⊦ A type ω
 Γ₁ ▷ A ⊦ B type ω
@@ -1972,11 +1925,6 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // Corollary (two-candidate form, as at ℕ): two maps out of A ⊎ B that
 // agree on both injections are equal — chain el-sum-eta through the
 // eliminator they both equal.
-
-Γ ⊦ A₀ ⊎ B₀ ≐ A₁ ⊎ B₁ type
------------------------------- (ty-sum-inj)   // non-dependent: both
-Γ ⊦ A₀ ≐ A₁ type                              //   components over Γ
-Γ ⊦ B₀ ≐ B₁ type
 
 Γ₁ ⊦ A type ω
 Γ₁ ⊦ B type ω
@@ -2054,11 +2002,6 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // quot-elim motive, which is why B ranges over TYPES here and Ω is one
 // (ty-prop).
 
-Γ ⊦ A₀ / R₀ ≐ A₁ / R₁ type
---------------------------------- (ty-quot-inj)
-Γ ⊦ A₀ ≐ A₁ type
-Γ ▷ A₁ ▷ A₁[↑] ⊦ R₀ ≐ R₁ : Ω
-
 Γ₁ ⊦ A type ω
 Γ₁ ▷ A ▷ A[↑] ⊦ R : Ω
 σ : Γ₀ ⇒ Γ₁
@@ -2088,12 +2031,11 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // Ω is the universe of mere propositions, below the tower's bottom
 // (Ω : 𝕌₁, THE TOWER); its equality discipline is the mirror image
 // of the structural universes'. Structural codes are compared
-// STRUCTURALLY (Injectivity, under Types); Ω's codes are compared by
+// by CONGRUENCE (Injectivity, under Types); Ω's codes are compared by
 // INHABITATION alone (code-prop-eq). Each discipline is sound only on
 // its own cluster, and the two COEXIST at every 𝕌ℓ on disjoint
 // clusters (PROP-CUMULATIVITY: a proposition is a 𝕌₀ code; Ω itself
-// is a 𝕌₁ code and never a 𝕌₀ code; no rule crosses the clusters,
-// and there is no Ω analogue of any inj rule).
+// is a 𝕌₁ code and never a 𝕌₀ code; no rule crosses the clusters).
 //
 // PROPOSITIONAL EQUALITY LIVES HERE: (a₀ ≡ a₁ ∈ A) is an ELEMENT of
 // Ω, not a type (the OTT design — observational equality in a
@@ -2200,7 +2142,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 //    see ty-quot):
 //      1. Mutually implied relations give EQUAL quotient types:
 //         code-prop-eq under Γ ▷ A ▷ A[↑] gives R₀ ≐ R₁ : Ω, then
-//         ty-quot; dually ty-quot-inj returns only iff-content.
+//         ty-quot.
 //         A proof-relevant presentation is recovered as A / ∥R∥.
 //      2. Effectivity, in the ONLY form it can take: quotient equality
 //         is the equivalence CLOSURE. For R : Ω over Γ ▷ A ▷ A[↑] with
@@ -2274,9 +2216,8 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 //    (item 2 above) is the syntactic counterpart. This does NOT
 //    collapse A / R into A / R⁺: type equality is equality of CODES,
 //    the quotient code carries its relation, and R, R⁺ are not
-//    pointwise equi-inhabited — so ty-quot-inj is untouched, at the
-//    price that two quotient types may denote the same setoid while
-//    remaining distinct types.
+//    pointwise equi-inhabited — so the two quotient types stay
+//    distinct while denoting the same setoid.
 
 Γ ⊦ A type ω
 ------------------ (code-squash)
@@ -2404,7 +2345,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // their universe.
 
 Γ ⊦ p : Ω
----------------- (prop-lift)
+------------ (prop-lift)
 Γ ⊦ p type 0
 
 Γ ⊦ p₀ ≐ p₁ : Ω
@@ -2531,14 +2472,10 @@ l′ l̄ distinct
 ---------------------------- (el-rec-eta)
 Γ ⊦ ⟨l̄ ↪ t.l̄⟩ ≐ t : Rec l̄ Δ
 
-// Injectivity, at ONE label list: labels are syntax and compare
+// Congruence is at ONE label list: labels are syntax and compare
 // syntactically. That records with different label lists are different
 // types is no-confusion — like Π against Σ, not a rule, and a
-// meta-property of consistent contexts only.
-
-Γ ⊦ Rec l̄ Δ₀ ≐ Rec l̄ Δ₁ type
------------------------------- (ty-rec-inj)
-Γ ⊦ Δ₀ ≐ Δ₁ tel
+// meta-property of consistent contexts only (Injectivity, under Types).
 
 // Substitution action.
 
@@ -3375,8 +3312,9 @@ l̄ distinct
 // needs no equirecursive/coinductive machinery. (Signature equality is
 // finer than initial-algebra isomorphism — it distinguishes entry
 // reorderings — but SOUND; choosing a syntactic granularity over the
-// semantic one is the commitment Injectivity, under Types already
-// makes: models collapsing structurally-distinct types are excluded.)
+// semantic one only makes the generated equality finer; models that
+// identify isomorphic signatures remain models — Injectivity, under
+// Types.)
 //
 // THE TWO PATHWAYS. By-name (qctx-ref-cong) is ADMISSIBLE from
 // by-content — the unfoldings 𝒮[σ₀] and 𝒮[σ₁] (qctx-ref-unfold) are
@@ -3454,16 +3392,6 @@ l̄ distinct
 Γ ⊦ θ : ⟦𝒮‖𝕔⟧ᵗ[id, ι(𝒮)]
 ------------------------------------------------------------------------- (el-qiit-path)
 Γ ⊦ ⟦𝕝⟧[id, θᴺ, ι(𝒮), θᵀ] ≐ ⟦𝕣⟧[id, θᴺ, ι(𝒮), θᵀ] : ⟦𝕦⟧[id, θᴺ, ι(𝒮), θᵀ]
-
-## Congruence and injectivity
-
-// Injectivity: type equality is STRUCTURAL, so equal saturated
-// sort types at ONE signature have equal spines — the ty-pi-inj block,
-// extended to the QIIT former.
-
-Γ ⊦ 𝒮.𝕤 ē₀ ≐ 𝒮.𝕤 ē₁ type
--------------------------------------------------------- (ty-qiit-inj)
-Γ ⊦ ē₀ ≐ ē₁ : ⟦𝒮‖𝕤⟧ᵗ[id, ι(𝒮)]
 
 ## Elimination
 
@@ -3920,8 +3848,8 @@ l̄ distinct
 //     algebra (el-qiit-eta), and β holds on the nose. This is the
 //     initiality commitment of Altenkirch–Kaposi–Kovács (finitary QIITs),
 //     transported to the proof-irrelevant setoid setting where the
-//     coherence tower degenerates. As with the injectivity rules,
-//     models that fail initiality are hereby excluded.
+//     coherence tower degenerates. Models that fail initiality are
+//     hereby excluded.
 
 ## Example
 
@@ -4078,8 +4006,9 @@ l̄ distinct
 // (structural). ν 𝔽 carries its polynomial, compared componentwise
 // and iso-recursively: the comparison never unfolds the fixpoint into
 // its body. Congruence is ty-nu-cong through Γ ⊦ 𝔽₀ ≐ 𝔽₁ poly, the
-// pointwise equation of polynomials (poly-*-cong); injectivity is
-// ty-nu-inj. ν 𝔽 and ⌊𝔽⌋(ν 𝔽) are ISOMORPHIC (out one way; in, in the
+// pointwise equation of polynomials (poly-*-cong); there is no
+// injectivity rule (Injectivity, under Types). ν 𝔽 and ⌊𝔽⌋(ν 𝔽) are
+// ISOMORPHIC (out one way; in, in the
 // Notes, the other) and deliberately never ≐ — same commitment as the
 // QIIT IDENTITY paragraph.
 
@@ -4088,10 +4017,6 @@ l̄ distinct
 Γ ⊦ 𝔽 poly ℓ
 ----------------- (ty-nu)
 Γ ⊦ ν 𝔽 type ℓ
-
-Γ ⊦ ν 𝔽₀ ≐ ν 𝔽₁ type
----------------------- (ty-nu-inj)
-Γ ⊦ 𝔽₀ ≐ 𝔽₁ poly
 
 ## Elimination
 
