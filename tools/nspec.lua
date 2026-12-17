@@ -168,10 +168,10 @@ local function defined()
   return out
 end
 
--- Is x a defined rule name? A name X-cong is stated by X (the CONGRUENCE
--- convention of the foundation) unless the foundation displays it itself.
+-- Is x a defined rule name? Only the names the foundation displays: it
+-- states no congruence rules, so no X-cong is generated from X.
 local function known(names, x)
-  return names[x] or (x:match('%-cong$') and names[x:sub(1, -6)]) or nil
+  return names[x]
 end
 
 -- Grammar ------------------------------------------------------------------
