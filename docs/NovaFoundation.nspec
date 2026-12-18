@@ -255,7 +255,7 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
     | Γ ⊦ Δ tel | Γ ⊦ Δ ≐ Δ tel
     | Γ ⊦ ē : Δ | Γ ⊦ ē ≐ ē : Δ
     | (Γ ⊦ x ≔ t : t) ∈ Σ | (Γ ⊦ x : t) ∈ Σ | (Γ ⊦ x ≔ 𝒮 qctx) ∈ Σ | x ∉ Σ
-    | l ∈ l̄ | l ∉ l̄ | l̄ distinct | |l̄| = |Δ| | Γ ⊦ t / l̄ ↪ Δ
+    | l ∈ l̄ | l ∉ l̄ | l̄ distinct | |l̄| = |Δ| | |Δ| = i | Γ ⊦ t / l̄ ↪ Δ
     | Γ ; 𝒮 ⊦ 𝔄 qty | Γ ; 𝒮 ⊦ 𝔄 ≐ 𝔄 qty
     | Γ ; 𝒮 ⊦ Ψ qtel | Γ ; 𝒮 ⊦ Ψ ≐ Ψ qtel | Γ ; 𝒮 ⊦ 𝔗 qdual | Γ ; 𝒮 ⊦ 𝔗 ≐ 𝔗 qdual | Γ ; 𝒮 ⊦ ī : 𝔗 | Γ ; 𝒮 ⊦ 𝕥 : 𝔄 | Γ ; 𝒮 ⊦ 𝕥 ≐ 𝕥 : 𝔄 | Γ ⊦ ς : 𝒮 ⇒ 𝒮 | Γ ⊦ ς ≐ ς : 𝒮 ⇒ 𝒮
     | Γ ⊦ 𝒮 qctx | Γ ⊦ 𝒮 ≐ 𝒮 qctx | Γ ⊦ 𝒮 ⊑ᵢ 𝒮 | Γ ⊦ 𝒮 ⊑ₛ 𝒮 | Σ Γ ⊦ 𝒮 qctx | Σ Γ ⊦ 𝒮 ≐ 𝒮 qctx
@@ -496,7 +496,7 @@ n < |Γ|
 // target lookup, and the order of the levels (Levels).
 
 (Γ ⊦ x ≔ a : A) ∈ Σ      (Γ ⊦ x : A) ∈ Σ      (Γ ⊦ x ≔ 𝒮 qctx) ∈ Σ      x ∉ Σ
-l̄ distinct      |l̄| = |Δ|      l ∈ l̄      l ∉ l̄
+l̄ distinct      |l̄| = |Δ|      l ∈ l̄      l ∉ l̄      |Δ| = i
 𝒰̄‖ᵢ = 𝒰      ℓ ≤ ℓ′
 
 ## The rules are operations on objects
@@ -667,24 +667,22 @@ x ∉ Σ
 
 ## Weakening and identity
 
-// ↑ⁱ forgets the last i entries of its domain: its tuple is the
-// variables ☐ᵢ, ☐ᵢ₊₁, … . The identity is ↑⁰ and the weakening ↑ is ↑¹.
+// ↑ⁱ forgets the last i entries of its domain — a telescope Δ of
+// length i, |Δ| = i, over its codomain (Γ · Δ: Telescopes): its tuple
+// is the variables ☐ᵢ, ☐ᵢ₊₁, … . The identity is ↑⁰, at the empty
+// telescope, and the weakening ↑ is ↑¹, at A ◁ ε.
 
-Γ ctx
----------------- (sub-wk-iter-zero) // definition
-↑⁰ : Γ ⇒ Γ
+Γ ⊦ Δ tel      |Δ| = i
+----------------------- (sub-wk-iter) // definition
+↑ⁱ : Γ · Δ ⇒ Γ
 
-↑ⁱ : Γ ⇒ Θ      Γ ⊦ A type
---------------------------- (sub-wk-iter-suc) // definition
-↑ⁱ⁺¹ : Γ ▷ A ⇒ Θ
+ε ⊦ Δ tel      |Δ| = i
+----------------------- (sub-wk-iter-empty) // clause
+↑ⁱ ≐ · : ε · Δ ⇒ ε
 
-↑ⁱ : Γ ⇒ ε
----------------- (sub-wk-iter-empty) // clause
-↑ⁱ ≐ · : Γ ⇒ ε
-
-↑ⁱ : Γ ⇒ Θ ▷ A
------------------------------- (sub-wk-iter-ext) // clause
-↑ⁱ ≐ (↑ⁱ⁺¹, ☐ᵢ) : Γ ⇒ Θ ▷ A
+Γ ▷ A ⊦ Δ tel      |Δ| = i
+------------------------------------------ (sub-wk-iter-ext) // clause: ↑ⁱ⁺¹ at A ◁ Δ
+↑ⁱ ≐ (↑ⁱ⁺¹, ☐ᵢ) : (Γ ▷ A) · Δ ⇒ Γ ▷ A     //   (ctx-tel-ext)
 
 Γ ctx
 ------------- (sub-id) // definition
@@ -752,9 +750,9 @@ id ≐ ↑⁰ : Γ ⇒ Γ
 ------------------------------ (sub-eta) // LEMMA: sub-wk-iter-ext at i = 0
 ↑, ☐₀ ≐ id : Γ ▷ A ⇒ Γ ▷ A
 
-↑ⁱ : Γ ⇒ Θ      Γ ⊦ A type
----------------------------- (sub-wk-iter-comp) // LEMMA
-↑ⁱ⁺¹ ≐ ↑ⁱ ∘ ↑ : Γ ▷ A ⇒ Θ
+Γ ⊦ Δ tel      |Δ| = i      Γ · Δ ⊦ A type
+------------------------------------------- (sub-wk-iter-comp) // LEMMA: ↑ⁱ⁺¹ at Δ ▷ A
+↑ⁱ⁺¹ ≐ ↑ⁱ ∘ ↑ : (Γ · Δ) ▷ A ⇒ Γ
 
 σ : Γ₀ ⇒ Γ₁
 ------------------------ (sub-id-pre) // LEMMA
