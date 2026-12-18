@@ -19,8 +19,8 @@
 //
 // A form over Γ is HYPOTHETICAL: an object of Γ ▷ A ⊦ b : B is an
 // element of B with an ASSUMED element of A. A substitution into Γ ▷ A
-// supplies that element, and substituting is GRAFTING (Substitutions):
-// it commutes with every rule and acts at the leaves alone. The type
+// supplies that element, by SUBSTITUTION t[σ] (Substitutions): it
+// commutes with every rule and acts at the leaves alone. The type
 // formers REFLECT this apparatus — the elements of A → B are the
 // elements of B with an assumed element of A, the elements of A × B the
 // pairs of an element of A and an element of B at it, and the
@@ -320,7 +320,7 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 //
 // * DEFINITIONS. Some notions are FUNCTIONS ON OBJECTS, defined
 //   alongside the objects by cases on how an object is generated:
-//   grafting t[σ], composition and the lifts (Substitutions), the
+//   substitution t[σ], composition and the lifts (Substitutions), the
 //   readings of a QIIT signature. A rule whose bar comment begins
 //   `definition` gives the form of such a function's values, and the
 //   laws stated with it are its CLAUSES: each holds by definition,
@@ -328,9 +328,10 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 //   that it gives the same object however its argument was generated,
 //   i.e. that it respects the laws.
 //
-// * GRAFTING. Grafting has a clause at every operation, and at all but
-//   the leaves it is the SAME clause — grafting an object formed by an
-//   operation is that operation applied to the grafted parts:
+// * SUBSTITUTION. Substitution t[σ] has a clause at every operation,
+//   and at all but the leaves it is the SAME clause — substituting in
+//   an object formed by an operation is that operation applied to the
+//   substituted parts:
 //       F(x₁, …, xₙ)[σ] ≐ F(x₁[σ · Δ₁], …, xₙ[σ · Δₙ])
 //   where Δᵢ is the telescope by which the premise of xᵢ extends the
 //   conclusion's context (σ · Δ is the lift of σ through Δ, Telescopes;
@@ -358,7 +359,7 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 //   (the Ω-formers and propositional extensionality). The former names
 //   the connective or constructor, and the kind distinguishes
 //   introduction (i), elimination (e), computation (beta), uniqueness
-//   (eta), injectivity (inj), a clause of grafting (sub) and the
+//   (eta), injectivity (inj), a clause of substitution (sub) and the
 //   bound's monotonicity (lift). These names are the ones
 //   docs/NovaKernel.nspec and the sources cite; there are no other
 //   synonyms.
@@ -528,7 +529,7 @@ l̄ distinct      |l̄| = |Δ|      l ∈ l̄      l ∉ l̄      |Δ| = i
 // WHAT IS OWED. The reading rests on facts ABOUT the rules, none of
 // them a rule, and none proved in this file:
 //  * WELL-DEFINEDNESS. Every DEFINITION gives the same object however
-//    its argument was generated: grafting and the defined
+//    its argument was generated: substitution t[σ] and the defined
 //    substitutions; Γ‖ₙ, Γ · Δ and the operations on telescopes and
 //    spines; the readings of the QIIT zone (⟦·⟧, ι, _ᴰ, _ˢ and their
 //    kin); ⌊−⌋, map and lift. Each is a recursion on how an object is
@@ -550,13 +551,13 @@ l̄ distinct      |l̄| = |Δ|      l ∈ l̄      l ∉ l̄      |Δ| = i
 // A level is a natural number. It is an object like any other, of the
 // simplest kind — a PARAMETER: its space is generated FREELY, by the
 // numerals with no law, so two levels are the same exactly when they
-// are the same numeral; and it is CLOSED, over no context, so grafting
-// does not act on it. Labels and indices are parameters too. ℓ + ℓ′
-// and ℓ ≤ ℓ′ are the sum and the order of the numerals (META). Levels
-// are LITERALS: the theory has no level variables and no level
-// polymorphism. A level indexes a universe, 𝕌ℓ, and BOUNDS types: the
-// property Γ ⊦ A ≼ ℓ, whose clauses are gathered in Bounds, the last
-// section. No form of objects carries a level.
+// are the same numeral; and it is CLOSED, over no context, so
+// substitution does not act on it. Labels and indices are parameters
+// too. ℓ + ℓ′ and ℓ ≤ ℓ′ are the sum and the order of the numerals
+// (META). Levels are LITERALS: the theory has no level variables and
+// no level polymorphism. A level indexes a universe, 𝕌ℓ, and BOUNDS
+// types: the property Γ ⊦ A ≼ ℓ, whose clauses are gathered in Bounds,
+// the last section. No form of objects carries a level.
 
 # Signatures
 
@@ -646,14 +647,14 @@ x ∉ Σ
 
 // A substitution σ : Γ ⇒ Θ is a TUPLE: an element over Γ for each entry
 // of Θ. sub-empty and sub-ext are the only operations of the sort;
-// everything else here is DEFINED (DEFINITIONS, conventions). GRAFTING
-// t[σ] is the object t over Θ with the elements of σ grafted for the
-// variables of Θ: its form is given by ty-sub and el-sub (Types,
-// Elements) and its clauses by the GRAFTING convention and the leaves.
-// Weakening, identity, composition and the lift are defined through
-// it. The definitions are well-founded in the usual order — the
-// weakenings first (they graft variables for variables), then the
-// rest.
+// everything else here is DEFINED (DEFINITIONS, conventions).
+// SUBSTITUTION t[σ] is the object t over Θ with the elements of σ
+// substituted for the variables of Θ: its form is given by ty-sub and
+// el-sub (Types, Elements) and its clauses by the SUBSTITUTION
+// convention and the leaves. Weakening, identity, composition and the
+// lift are defined through it. The definitions are well-founded in the
+// usual order — the weakenings first (they substitute variables for
+// variables), then the rest.
 
 Γ ctx
 ------------- (sub-empty)
@@ -698,7 +699,7 @@ id ≐ ↑⁰ : Γ ⇒ Γ
 
 σ : Γ₀ ⇒ Γ₁
 τ : Γ₁ ⇒ Γ₂
-------------------- (sub-comp) // definition: the elements of τ, grafted along σ
+------------------- (sub-comp) // definition: the elements of τ, substituted by σ
 τ ∘ σ : Γ₀ ⇒ Γ₂
 
 σ : Γ₀ ⇒ Γ₁
@@ -787,7 +788,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // universes by the BRIDGE below; which levels BOUND a type is a
 // property of it, with a clause per former (Bounds). This section
 // holds what is GENERIC to types: the universe former and the bridge,
-// grafting, and injectivity.
+// substitution, and injectivity.
 //
 //  * A CUMULATIVE TOWER 𝕌₀ : 𝕌₁ : 𝕌₂ : … — each universe a type one
 //    level up, never at its own level (Girard), and each a
@@ -836,16 +837,16 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // written (INDICES, conventions): ⌜A⌝ : 𝕌ℓ at every ℓ that bounds A,
 // an element of a different space at each. There is no code
 // former per type former — the code of a Π-type is ⌜A → B⌝ — and
-// grafting passes through ⌜−⌝ and El as through any operation
-// (GRAFTING). Hence two types bounded by ℓ are the same type exactly
-// when their codes are the same element of 𝕌ℓ (El is an operation; so
-// is ⌜−⌝, and univ-beta); so the propositions (⌜A⌝ ≡ ⌜B⌝ ∈ 𝕌ℓ) and
-// (⌜A⌝ ≡ ⌜B⌝ ∈ 𝕌(ℓ + 1)) are equi-true (whence one proposition, by
-// code-prop-eq), and facts established one level up descend. THE BOUND
-// IS A PROPERTY OF THE TYPE (INDICES, conventions): where A₀ and A₁
-// are the same type and ℓ bounds A₀, ℓ bounds A₁. CUMULATIVITY is
-// lvl-lift, the monotonicity of the bound: a type bounded by ℓ is
-// bounded by every level above. Between universes it is
+// substitution passes through ⌜−⌝ and El as through any operation
+// (SUBSTITUTION). Hence two types bounded by ℓ are the same type
+// exactly when their codes are the same element of 𝕌ℓ (El is an
+// operation; so is ⌜−⌝, and univ-beta); so the propositions
+// (⌜A⌝ ≡ ⌜B⌝ ∈ 𝕌ℓ) and (⌜A⌝ ≡ ⌜B⌝ ∈ 𝕌(ℓ + 1)) are equi-true (whence one
+// proposition, by code-prop-eq), and facts established one level up
+// descend. THE BOUND IS A PROPERTY OF THE TYPE (INDICES, conventions):
+// where A₀ and A₁ are the same type and ℓ bounds A₀, ℓ bounds A₁.
+// CUMULATIVITY is lvl-lift, the monotonicity of the bound: a type
+// bounded by ℓ is bounded by every level above. Between universes it is
 // DERIVED, with no lift former: for a : 𝕌ℓ and ℓ ≤ ℓ′,
 // ⌜El a⌝ : 𝕌ℓ′ (lvl-el, lvl-lift, univ-i), and El ⌜El a⌝ ≐ El a
 // (univ-beta). SEMANTICS: the codes of level ℓ are a sub-collection of
@@ -871,10 +872,11 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 --------------------- (univ-eta)
 Γ ⊦ ⌜El a⌝ ≐ a : 𝕌ℓ
 
-## Grafting
+## Substitution
 
-// Grafting a type (Substitutions). Its clauses at the formers are the
-// GRAFTING convention's; it moves no bound (lvl-sub, Bounds).
+// Substitution in a type (Substitutions). Its clauses at the formers
+// are the SUBSTITUTION convention's; it moves no bound (lvl-sub,
+// Bounds).
 
 Γ₁ ⊦ A type
 σ : Γ₀ ⇒ Γ₁
@@ -1007,21 +1009,21 @@ n < |Γ|
 (Γ ⊦ x ≔ a : A) ∈ Σ
 ρ : Γ₁ ⇒ Γ
 σ : Γ₀ ⇒ Γ₁
----------------------------------------------- (el-sub-sig-var) // clause of grafting, at the leaf
+---------------------------------------------- (el-sub-sig-var) // clause of substitution, at the leaf
 Σ Γ₀ ⊦ x[ρ][σ] ≐ x[ρ ∘ σ] : A[ρ ∘ σ]
 
 (Γ ⊦ x : A) ∈ Σ
 ρ : Γ₁ ⇒ Γ
 σ : Γ₀ ⇒ Γ₁
----------------------------------------------- (el-sub-sig-decl) // clause of grafting, at the leaf
+---------------------------------------------- (el-sub-sig-decl) // clause of substitution, at the leaf
 Σ Γ₀ ⊦ x[ρ][σ] ≐ x[ρ ∘ σ] : A[ρ ∘ σ]
 
-## Grafting
+## Substitution
 
-// Grafting an element (Substitutions): el-sub is its form, the clauses
-// at the operations are the GRAFTING convention's, and the clauses at
-// a variable are var-sub-hit and var-sub-miss — σ's element for that
-// variable.
+// Substitution in an element (Substitutions): el-sub is its form, the
+// clauses at the operations are the SUBSTITUTION convention's, and the
+// clauses at a variable are var-sub-hit and var-sub-miss — σ's element
+// for that variable.
 
 Γ₁ ⊦ t : A
 σ : Γ₀ ⇒ Γ₁
@@ -1041,14 +1043,14 @@ n < |Γ|
 Γ ⊦ A type
 σ : Θ ⇒ Γ
 Θ ⊦ t : A[σ]
-------------------------------- (var-sub-hit)   // clause of grafting, at the leaf
+------------------------------- (var-sub-hit)   // clause of substitution, at the leaf
 Θ ⊦ ☐₀[σ, t] ≐ t : A[σ]
 
 Γ ⊦ A type
 n < |Γ|
 σ : Θ ⇒ Γ
 Θ ⊦ t : A[σ]
---------------------------------------- (var-sub-miss)   // clause of grafting, at the leaf
+--------------------------------------- (var-sub-miss)   // clause of substitution, at the leaf
 Θ ⊦ ☐ₙ₊₁[σ, t] ≐ ☐ₙ[σ] : Γ‖ₙ[σ]
 
 n < |Γ|
@@ -1071,7 +1073,7 @@ n < |Γ|
 
 Γ ⊦ Δ tel
 σ : Ξ ⇒ Γ
-------------------- (tel-sub) // definition: grafting, entry by entry (GRAFTING)
+------------------- (tel-sub) // definition: substitution, entry by entry (SUBSTITUTION)
 Ξ ⊦ Δ[σ] tel
 
 // A context extended by a telescope, and the weakening over it: both
@@ -1208,7 +1210,7 @@ n < |Γ|
 
 Γ₁ ⊦ ē : Δ
 σ : Γ₀ ⇒ Γ₁
---------------------- (sp-sub) // definition: grafting, element by element (GRAFTING)
+--------------------- (sp-sub) // definition: substitution, element by element (SUBSTITUTION)
 Γ₀ ⊦ ē[σ] : Δ[σ]
 
 Γ ⊦ ē : Δ
@@ -2181,10 +2183,10 @@ i < |Φ|      Γ ; Φ ⊦ 𝔄 qty
 
 // The ToS's own substitution, mirroring Nova's: ς : Φ₀ ⇒ Φ₁ is a TUPLE
 // of ToS terms over Φ₀, one per entry of Φ₁, and 𝔄[ς], Ψ[ς], 𝔗[ς] and
-// 𝕥[ς] are GRAFTING, DEFINED as at Substitutions. The clauses are the
-// GRAFTING convention's, in the dual zone: a part under an inductive
-// binder, Γ ; Φ₁ ▷ 𝔅, is grafted along the lift ς ▷ 𝔅; a part under an
-// external binder, Γ ▷ A ; Φ₁[↑], along ς[↑] (Nova substitution); a
+// 𝕥[ς] are SUBSTITUTION, DEFINED as at Substitutions. The clauses are
+// the SUBSTITUTION convention's, in the dual zone: a part under an
+// inductive binder, Γ ; Φ₁ ▷ 𝔅, takes the lift ς ▷ 𝔅; a part under an
+// external binder, Γ ▷ A ; Φ₁[↑], takes ς[↑] (Nova substitution); a
 // Nova part is left alone. The leaves are the variables
 // (qtm-sub-var-hit, qtm-sub-var-miss). 𝕚𝕕, ⇑, ∘ and the lift are
 // DEFINED as id, ↑, ∘ and σ ▷ A are, and the lemmas are theirs.
@@ -2206,7 +2208,7 @@ i < |Φ|      Γ ; Φ ⊦ 𝔄 qty
 Γ ⊦ ⇑ : Φ ▷ 𝔄 ⇒ Φ
 
 Γ ⊦ ς : Φ₀ ⇒ Φ₁      Γ ⊦ τ : Φ₁ ⇒ Φ₂
--------------------------------------- (qsub-comp) // definition: the terms of τ, grafted along ς
+-------------------------------------- (qsub-comp) // definition: the terms of τ, substituted by ς
 Γ ⊦ τ ∘ ς : Φ₀ ⇒ Φ₂
 
 Γ ⊦ ς₀ : Φ₀ ⇒ Φ₁ ▷ 𝔄      Γ ⊦ ς₁ : Φ₀ ⇒ Φ₁ ▷ 𝔄
@@ -2260,12 +2262,12 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 
 ### Nova substitution
 
-// Nova grafting through the ToS (-nsub): Φ[σ], 𝔄[σ], Ψ[σ], 𝔗[σ], 𝕥[σ]
-// and ς[σ], DEFINED, with the GRAFTING convention's clauses: σ lifts at
-// an external binder (σ ▷ A) and passes an inductive binder unchanged,
-// and a ToS variable is inert. The one leaf is the signature reference
-// (qctx-nsub-ref). 𝕚𝕕, ⇑ and ∘ commute with it, by induction on the
-// ToS context.
+// Nova substitution through the ToS (-nsub): Φ[σ], 𝔄[σ], Ψ[σ], 𝔗[σ],
+// 𝕥[σ] and ς[σ], DEFINED, with the SUBSTITUTION convention's clauses:
+// σ lifts at an external binder (σ ▷ A) and passes an inductive binder
+// unchanged, and a ToS variable is inert. The one leaf is the signature
+// reference (qctx-nsub-ref). 𝕚𝕕, ⇑ and ∘ commute with it, by induction
+// on the ToS context.
 
 Γ ⊦ Φ qctx      σ : Θ ⇒ Γ
 -------------------------- (qctx-nsub) // definition
@@ -2304,7 +2306,7 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 // INITIAL algebra ι substituted for the algebra context's variables.
 // An external binder's body is read over (Γ ▷ A)·⟦Φ⟧[↑] and moved to
 // Γ·⟦Φ⟧ ▷ A[↑⟦Φ⟧] by the EXCHANGE ξ, a permutation of variables.
-// (That ⟦Φ[σ]⟧ ≐ ⟦Φ⟧[σ], the reading commuting with Nova grafting
+// (That ⟦Φ[σ]⟧ ≐ ⟦Φ⟧[σ], the reading commuting with Nova substitution
 // through the ToS, is a LEMMA, by induction on Φ.)
 //
 // EVERY READING in this zone — ⟦·⟧, the split, the arity and the end,
@@ -2446,7 +2448,7 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 // The SPLIT of an argument spine along the dual: its external
 // arguments, a spine of the dual's telescope, and its inductive ones,
 // a spine of the inductive domains read at them. (The tail's split is
-// at the instantiated body 𝔄[id, e], by the clauses of grafting.)
+// at the instantiated body 𝔄[id, e], by the clauses of substitution.)
 
 Γ ; 𝒮 ⊦ 𝔄 qty      Γ ⊦ θ : ⟦𝔄⟧ᵗ[id, ι(𝒮)]
 ---------------------------------------------------------------- (sp-split)
@@ -2713,8 +2715,8 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 
 // Every QIIT former is SATURATED — spine-applied, like S t, class a
 // and every other Nova former. The ToS is curried internally;
-// currying stops at the Nova boundary. Grafting acts through the
-// signature (𝒮[σ], Nova substitution), by the GRAFTING convention.
+// currying stops at the Nova boundary. Substitution acts through the
+// signature (𝒮[σ], Nova substitution), by the SUBSTITUTION convention.
 Γ ⊦ 𝒮 qctx
 Γ · (𝒮‖𝕤)ᵗᴺ ; 𝒮[↑(𝒮‖𝕤)ᵗᴺ] · (𝒮‖𝕤)ᵗᵀ ⊦ (𝒮‖𝕤)ᵉ ≐ U qty
 Γ ⊦ ē : ⟦𝒮‖𝕤⟧ᵗ[id, ι(𝒮)]
@@ -2768,7 +2770,7 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 // read over the algebra context and instantiated at the initial
 // algebra. The reading is taken at a ZONE: a prefix Φ ⊑ 𝒮 and a
 // qiit-context Φ′ with Φ ⊑ₛ Φ′, the inductive binders opened past it.
-// (That _ᴰ commutes with Nova grafting and ToS weakening,
+// (That _ᴰ commutes with Nova substitution and ToS weakening,
 // ⟦Φ[σ] ⊑ Φ′[σ]⟧ᴰ ≐ ⟦Φ ⊑ Φ′⟧ᴰ[σ · ⟦𝒮⟧], (⟦𝔄⟧ᴰ 𝒰 t)[σ′] ≐
 // ⟦𝔄[σ]⟧ᴰ 𝒰 t[σ′] for σ′ the lift of σ to the zone, and _ᴰ of a ToS
 // weakening is _ᴰ weakened, are LEMMAS, as at the reading.)
@@ -3483,10 +3485,11 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 // them through the corecursor, and instantiating at (t₀, t₁, p)
 // gives the conclusion.
 
-## Grafting
+## Substitution
 
-// Grafting a polynomial, with the GRAFTING convention's clauses (the
-// hole is inert); ⌊−⌋, map and lift commute with it, by induction on 𝔽.
+// Substitution in a polynomial, with the SUBSTITUTION convention's
+// clauses (the hole is inert); ⌊−⌋, map and lift commute with it, by
+// induction on 𝔽.
 
 Γ ⊦ 𝔽 poly      σ : Θ ⇒ Γ
 -------------------------- (poly-sub) // definition
@@ -3685,7 +3688,7 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 ## Defined notions
 
 // The bound of a DEFINED notion follows from the clauses, by the
-// recursion that defines it. Grafting moves no bound — every clause
+// recursion that defines it. Substitution moves no bound — every clause
 // above commutes with it — and likewise for Δ[σ], 𝒮[σ], 𝔄[σ], 𝔄[ς] and
 // 𝔽[σ]. A reading at ℓ: ⟦Φ⟧, ⟦𝔄⟧ and ⟦𝔄⟧ᵉ are bounded by ℓ + 1 (a sort
 // entry is 𝕌ℓ-valued) and ⟦𝔄⟧ᵗ by ℓ, where ℓ bounds what is read.
