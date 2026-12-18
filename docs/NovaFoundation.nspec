@@ -27,19 +27,17 @@
 // proposition (a₀ ≡ a₁ ∈ A) is true exactly when a₀ and a₁ are the same
 // object.
 //
-// TYPES AND THEIR LEVELS. Γ ⊦ A type ℓ says that A is a type over Γ and
-// that the level ℓ BOUNDS it, for ℓ a natural number or ω; the bound is
-// a PROPERTY of the type, not part of it, and Γ ⊦ A type ω states no
-// bound (ω is a level, Levels, but the level of no universe: 𝕌ω is not
-// a type). The universes form a CUMULATIVE TOWER 𝕌₀, 𝕌₁, 𝕌₂, …, each
-// coded in the next (ℓ a
-// natural-number literal), and the elements of 𝕌ℓ CODE the types
-// bounded by ℓ — the UNIVERSE BRIDGE: ⌜A⌝ is the code of the type A and
-// El a the type that a codes, mutually inverse (univ-i, univ-e,
-// univ-beta, univ-eta in the type rules) — with the universe of
-// propositions Ω below the bottom: Ω is a type of level 1, and every
-// proposition p has a TYPE OF PROOFS Prf p, of level 0 (see THE TOWER).
-// There is no top: every type has a FINITE bound (Judgements), so the
+// TYPES AND THEIR LEVELS. Γ ⊦ A type is the space of types over Γ, and
+// a level is no part of a type: Γ ⊦ A ≼ ℓ says that the level ℓ, a
+// natural number, BOUNDS the type A — a PROPERTY of the type (Bounds),
+// and every type has a bound. The universes form a CUMULATIVE TOWER
+// 𝕌₀, 𝕌₁, 𝕌₂, …, each coded in the next, and the elements of 𝕌ℓ CODE
+// the types bounded by ℓ — the UNIVERSE BRIDGE: ⌜A⌝ is the code of the
+// type A and El a the type that a codes, mutually inverse (univ-i,
+// univ-e, univ-beta, univ-eta in the type rules) — with the universe
+// of propositions Ω below the bottom: Ω is bounded by 1, and every
+// proposition p has a TYPE OF PROOFS Prf p, bounded by 0 (see THE
+// TOWER). There is no top, and any two types share a bound, so the
 // type slot of the equality proposition admits the universes, and
 // type-equality propositions (⌜A⌝ ≡ ⌜B⌝ ∈ 𝕌ℓ) exist for any two types
 // (see code-eq in the Ω block).
@@ -72,7 +70,7 @@
 //    each coded in the next, the universe 𝕌ℓ coding exactly the types bounded by ℓ — see THE
 //    TOWER and the universe bridge
 //  * A universe of mere propositions: Ω — impredicative, irrelevant,
-//    the type of proofs of a proposition at level 0 (see the Ω block)
+//    the type of proofs of a proposition bounded by 0 (see the Ω block)
 //  * Quotient inductive-inductive types (QIITs): a SCHEME, one for
 //    each signature 𝒮 — see "Quotient inductive-inductive
 //    types". ℕ, (⊎) and (/) are its special cases, retained for now
@@ -94,7 +92,7 @@ x ::= <signature-entry-identifier>
 Σ ::= ε
     | Σ (Γ ⊦ x ≔ t : t)     // definition
     | Σ (Γ ⊦ x : t)         // declaration (a HOLE — no definiens)
-    | Σ (Γ ⊦ x ≔ 𝒮 qctx ℓ)  // QIIT signature definition (sig-qctx): what a
+    | Σ (Γ ⊦ x ≔ 𝒮 qctx)    // QIIT signature definition (sig-qctx): what a
                             //   QIIT former is formed at, as x[σ]
 
 // typing context
@@ -173,9 +171,8 @@ t, a, b, c, d, e, f, g, h, m, p, q, r, s, u, v, w, x, z, T, A, B, C, D, E, P, Q,
 // (docs/NovaKernel.nspec).
 𝒰 ::= Ω | 𝕌ℓ | _
 
-// universe level — a natural number (an index) or ω; the arithmetic on
-// levels and their order are the rules of Levels
-ℓ ::= i | ω
+// universe level — a natural number: a PARAMETER (Levels)
+ℓ ::= i
 
 // index: of a variable, of a weakening
 i, j, k, n, 𝕤, 𝕔 ::= <natural number>   // 𝕤, 𝕔: a sort's, a constructor's POSITION in a signature
@@ -224,7 +221,7 @@ i, j, k, n, 𝕤, 𝕔 ::= <natural number>   // 𝕤, 𝕔: a sort's, a constru
 σ |= σ ∘ σ | id | ↑ | σ ▷ t | ↑ⁱ | ↑Δ | (σ) | σ, ē | ξ | ξ⁻¹ | ξ_Δ | ξᴰ | ξᴰ⁻¹ | υ | υᴰ | ξˢ | ξˢ⁻¹ | σ · Δ
 ē |= ē[σ] | (ē) | t.l̄ | ☐(Δ) | ι(𝒮) | ι_𝒮(𝒮) | ē, t | ēᴺ | ēᵀ
 l̄ |= (l̄)
-ℓ |= ℓ + ℓ | ℓ ⊔ ℓ | (ℓ)
+ℓ |= ℓ + ℓ | (ℓ)
 i |= (i) | i + i
 t, w |= t[σ] | (t) | Γ‖ᵢ | 𝒰
     | ⟦𝔄⟧ | ⟦𝕥⟧ | ⟦𝔄⟧ᵉ | ⟦𝔄⟧ᴰ 𝒰 t | ⟦𝕥⟧ᴰ 𝒰̄ | ⟦𝔄⟧ˢ t t | ⟦𝕥⟧ˢ | Dec t
@@ -253,18 +250,20 @@ ī ::= · | t, ī | 𝕥, ī       // index spine: external and inductive arg
 // The grammar of the judgements listed in Judgements below.
 J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
     | σ : Γ ⇒ Γ | σ ≐ σ : Γ ⇒ Γ
-    | Γ ⊦ t type ℓ | Γ ⊦ t ≐ t type | Σ Γ ⊦ t type ℓ | Σ Γ ⊦ t ≐ t type
+    | Γ ⊦ t type | Γ ⊦ t ≐ t type | Σ Γ ⊦ t type | Σ Γ ⊦ t ≐ t type
     | Γ ⊦ t : t | Γ ⊦ t ≐ t : t | Σ Γ ⊦ t : t | Σ Γ ⊦ t ≐ t : t
-    | Γ ⊦ Δ tel ℓ | Γ ⊦ Δ ≐ Δ tel
+    | Γ ⊦ Δ tel | Γ ⊦ Δ ≐ Δ tel
     | Γ ⊦ ē : Δ | Γ ⊦ ē ≐ ē : Δ
-    | (Γ ⊦ x ≔ t : t) ∈ Σ | (Γ ⊦ x : t) ∈ Σ | (Γ ⊦ x ≔ 𝒮 qctx ℓ) ∈ Σ | x ∉ Σ
+    | (Γ ⊦ x ≔ t : t) ∈ Σ | (Γ ⊦ x : t) ∈ Σ | (Γ ⊦ x ≔ 𝒮 qctx) ∈ Σ | x ∉ Σ
     | l ∈ l̄ | l ∉ l̄ | l̄ distinct | |l̄| = |Δ| | Γ ⊦ t / l̄ ↪ Δ
-    | Γ ; 𝒮 ⊦ 𝔄 qty ℓ | Γ ; 𝒮 ⊦ 𝔄 ≐ 𝔄 qty
-    | Γ ; 𝒮 ⊦ Ψ qtel ℓ | Γ ; 𝒮 ⊦ Ψ ≐ Ψ qtel | Γ ; 𝒮 ⊦ 𝔗 qdual | Γ ; 𝒮 ⊦ 𝔗 ≐ 𝔗 qdual | Γ ; 𝒮 ⊦ ī : 𝔗 | Γ ; 𝒮 ⊦ 𝕥 : 𝔄 | Γ ; 𝒮 ⊦ 𝕥 ≐ 𝕥 : 𝔄 | Γ ⊦ ς : 𝒮 ⇒ 𝒮 | Γ ⊦ ς ≐ ς : 𝒮 ⇒ 𝒮
-    | Γ ⊦ 𝒮 qctx ℓ | Γ ⊦ 𝒮 ≐ 𝒮 qctx | Γ ⊦ 𝒮 ⊑ᵢ 𝒮 | Γ ⊦ 𝒮 ⊑ₛ 𝒮 | Σ Γ ⊦ 𝒮 qctx ℓ | Σ Γ ⊦ 𝒮 ≐ 𝒮 qctx
+    | Γ ; 𝒮 ⊦ 𝔄 qty | Γ ; 𝒮 ⊦ 𝔄 ≐ 𝔄 qty
+    | Γ ; 𝒮 ⊦ Ψ qtel | Γ ; 𝒮 ⊦ Ψ ≐ Ψ qtel | Γ ; 𝒮 ⊦ 𝔗 qdual | Γ ; 𝒮 ⊦ 𝔗 ≐ 𝔗 qdual | Γ ; 𝒮 ⊦ ī : 𝔗 | Γ ; 𝒮 ⊦ 𝕥 : 𝔄 | Γ ; 𝒮 ⊦ 𝕥 ≐ 𝕥 : 𝔄 | Γ ⊦ ς : 𝒮 ⇒ 𝒮 | Γ ⊦ ς ≐ ς : 𝒮 ⇒ 𝒮
+    | Γ ⊦ 𝒮 qctx | Γ ⊦ 𝒮 ≐ 𝒮 qctx | Γ ⊦ 𝒮 ⊑ᵢ 𝒮 | Γ ⊦ 𝒮 ⊑ₛ 𝒮 | Σ Γ ⊦ 𝒮 qctx | Σ Γ ⊦ 𝒮 ≐ 𝒮 qctx
     | Γ ⊦ 𝒰̄ targets 𝒮 | Γ ; 𝒮 ⊦ 𝒰 targets 𝔄 | 𝒰̄‖ᵢ = 𝒰
-    | Γ ⊦ 𝔽 poly ℓ | Γ ⊦ 𝔽 ≐ 𝔽 poly
-    | ℓ lvl | ℓ ≐ ℓ lvl | ℓ finite | ℓ ≼ ℓ | ℓ + ℓ = i | ℓ ⊔ ℓ = i | i ≤ i
+    | Γ ⊦ 𝔽 poly | Γ ⊦ 𝔽 ≐ 𝔽 poly
+    | Γ ⊦ t ≼ ℓ | Γ ⊦ Δ ≼ ℓ | Γ ⊦ 𝒮 ≼ ℓ | Γ ; 𝒮 ⊦ 𝔄 ≼ ℓ | Γ ⊦ 𝔽 ≼ ℓ
+    | i < |Γ| | i < |𝒮|
+    | ℓ ≤ ℓ
 
 # Conventions: how to read the rules
 
@@ -279,7 +278,7 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 //   as appropriate and add `Σ sig` as the first premise of every rule.
 //
 // * OPERATIONS AND LAWS. A rule whose conclusion is a UNARY judgement
-//   — Γ ⊦ a : A, Γ ⊦ A type ℓ, Γ ctx, σ : Γ ⇒ Θ, … — is an OPERATION:
+//   — Γ ⊦ a : A, Γ ⊦ A type, Γ ctx, σ : Γ ⇒ Θ, … — is an OPERATION:
 //   it takes objects of its premises' forms to an object of its
 //   conclusion's. A rule whose conclusion is a BINARY judgement —
 //   Γ ⊦ a₀ ≐ a₁ : A, Γ ⊦ A₀ ≐ A₁ type, … — is a LAW: its two sides are
@@ -297,16 +296,24 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 //   A₁ are the same type, Γ ⊦ a : A₀ and Γ ⊦ a : A₁ are ONE space, and
 //   no coercion is stated or written; and (ii) a PROPERTY of an object
 //   — a level bound, a relation such as Γ ⊦ 𝒮 ⊑ᵢ 𝒮′ — holds of the
-//   object, however it is named. Every metavariable of a rule stands
+//   object, however it is named (PROPERTIES). Every metavariable of a rule stands
 //   for an object and is an INPUT of the operation, whether or not the
 //   notation of the conclusion shows it (the A and B of el-pi-e). Its
 //   form is given by the premise that introduces it or is read off the
 //   judgement it indexes — `Γ ▷ A ⊦ f : B` brings `Γ ctx`,
-//   `Γ ⊦ A type ω` and `Γ ▷ A ⊦ B type ω` — and a rule in which a part
+//   `Γ ⊦ A type` and `Γ ▷ A ⊦ B type` — and a rule in which a part
 //   of the conclusion is indexed by no premise's judgement states that
-//   part explicitly (`sub-ext` and its kin carry `Γ₁ ⊦ A type ω`).
+//   part explicitly (`sub-ext` and its kin carry `Γ₁ ⊦ A type`).
 //   Expansion: add, for each metavariable, the unary judgement of its
 //   form as a premise.
+//
+// * PROPERTIES. Some judgements name no object and state a PROPERTY of
+//   objects: a bound Γ ⊦ A ≼ ℓ (Bounds), a prefix Γ ⊦ Φ ⊑ᵢ 𝒮, the
+//   fields Γ ⊦ t / l̄ ↪ Δ. A rule whose conclusion is a property is
+//   neither an operation nor a law but a CLAUSE of the property: the
+//   property holds exactly when its clauses derive it, and HOW it was
+//   derived is nothing — a property has no proofs to tell apart, so a
+//   premise that is a property adds no input to an operation.
 //
 // * GROUPED CONCLUSIONS. A rule with several conclusions below the line
 //   abbreviates one rule per conclusion (same premises).
@@ -327,8 +334,9 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 //       F(x₁, …, xₙ)[σ] ≐ F(x₁[σ · Δ₁], …, xₙ[σ · Δₙ])
 //   where Δᵢ is the telescope by which the premise of xᵢ extends the
 //   conclusion's context (σ · Δ is the lift of σ through Δ, Telescopes;
-//   σ ▷ A for a single binder), and the parts that are not objects — a
-//   label list, an index, a level — are left alone. These clauses are
+//   σ ▷ A for a single binder), and the parts that are PARAMETERS — a
+//   label list, an index, a level: closed objects (Levels) — are left
+//   alone. These clauses are
 //   NOT displayed. What is displayed is the LEAVES — the variable
 //   (var-sub-hit, var-sub-miss) and the signature reference
 //   (el-sub-sig-var, el-sub-sig-decl) — and any clause that is not of
@@ -342,15 +350,16 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 //
 // * NAMES. Every rule carries a canonical name on its inference line,
 //   following one homogeneous scheme — <class>-<former>-<kind> — where
-//   the class prefix names the judgement class (lvl, ctx, sub, ty, el,
-//   tel, sp, qctx, qty, qtel, qdual, qtm, qsub, poly), with
+//   the class prefix names the judgement class (ctx, sub, ty, el, tel,
+//   sp, qctx, qty, qtel, qdual, qtm, qsub, poly; lvl for the clauses
+//   of the bound), with
 //   two exceptions within the element class: univ- for the universe
 //   bridge, and code- for the rules proper to the universe of codes
 //   (the Ω-formers and propositional extensionality). The former names
 //   the connective or constructor, and the kind distinguishes
 //   introduction (i), elimination (e), computation (beta), uniqueness
 //   (eta), injectivity (inj), a clause of grafting (sub) and the
-//   level's monotonicity (lift). These names are the ones
+//   bound's monotonicity (lift). These names are the ones
 //   docs/NovaKernel.nspec and the sources cite; there are no other
 //   synonyms.
 
@@ -382,56 +391,56 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 --------------------------
 σ₀ ≐ σ₁ : Γ ⇒ Θ
 
-Γ ctx   ℓ lvl
-------------- //  TODO: ℓ lvl shall be a standalone proposition on `Γ ⊦ A type`
-Γ ⊦ A type ℓ
+Γ ctx
+----------
+Γ ⊦ A type
 
-Γ ⊦ A₀ type ω      Γ ⊦ A₁ type ω
-----------------------------        // TODO: Equality of types is a law on `Γ ⊦ A type` — without a lvl bound
+Γ ⊦ A₀ type      Γ ⊦ A₁ type
+----------------------------
 Γ ⊦ A₀ ≐ A₁ type
 
-Γ ⊦ A type ω
-----------    // TODO: Same here `Γ ⊦ A type` alone gives a space of terms
+Γ ⊦ A type
+----------
 Γ ⊦ a : A
 
 Γ ⊦ a₀ : A      Γ ⊦ a₁ : A
 --------------------------
 Γ ⊦ a₀ ≐ a₁ : A
 
-Γ ctx   ℓ lvl
-------------- // TODO: Same here re. the level
-Γ ⊦ Δ tel ℓ
+Γ ctx
+---------
+Γ ⊦ Δ tel
 
-Γ ⊦ Δ₀ tel ω      Γ ⊦ Δ₁ tel ω
---------------------------        // TODO: Same.
+Γ ⊦ Δ₀ tel      Γ ⊦ Δ₁ tel
+--------------------------
 Γ ⊦ Δ₀ ≐ Δ₁ tel
 
-Γ ⊦ Δ tel ω
----------- // TODO: Same.
+Γ ⊦ Δ tel
+---------
 Γ ⊦ ē : Δ
 
 Γ ⊦ ē₀ : Δ      Γ ⊦ ē₁ : Δ
 --------------------------
 Γ ⊦ ē₀ ≐ ē₁ : Δ
 
-Γ ctx        ℓ lvl
------------------- // TODO: Same
-Γ ⊦ 𝒮 qctx ℓ
+Γ ctx
+----------
+Γ ⊦ 𝒮 qctx
 
-Γ ⊦ 𝒮₀ qctx ω      Γ ⊦ 𝒮₁ qctx ω
-----------------------------       // TODO: Same
+Γ ⊦ 𝒮₀ qctx      Γ ⊦ 𝒮₁ qctx
+----------------------------
 Γ ⊦ 𝒮₀ ≐ 𝒮₁ qctx
 
-Γ ⊦ 𝒮 qctx ω    ℓ lvl
--------------------   // TODO: Same
-Γ ; 𝒮 ⊦ 𝔄 qty ℓ
+Γ ⊦ 𝒮 qctx
+-------------
+Γ ; 𝒮 ⊦ 𝔄 qty
 
-Γ ; 𝒮 ⊦ 𝔄₀ qty ω      Γ ; 𝒮 ⊦ 𝔄₁ qty ω
-----------------------------------  // TODO: Same
+Γ ; 𝒮 ⊦ 𝔄₀ qty      Γ ; 𝒮 ⊦ 𝔄₁ qty
+----------------------------------
 Γ ; 𝒮 ⊦ 𝔄₀ ≐ 𝔄₁ qty
 
-Γ ; 𝒮 ⊦ 𝔄 qty ω
--------------- // TODO: Same
+Γ ; 𝒮 ⊦ 𝔄 qty
+-------------
 Γ ; 𝒮 ⊦ 𝕥 : 𝔄
 
 Γ ; 𝒮 ⊦ 𝕥₀ : 𝔄      Γ ; 𝒮 ⊦ 𝕥₁ : 𝔄
@@ -442,56 +451,53 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 ---------------
 Γ ; 𝒮 ⊦ ī : 𝔗
 
-Γ ⊦ 𝒮₀ qctx ω      Γ ⊦ 𝒮₁ qctx ω
----------------------------- // TODO: Same
+Γ ⊦ 𝒮₀ qctx      Γ ⊦ 𝒮₁ qctx
+----------------------------
 Γ ⊦ ς : 𝒮₀ ⇒ 𝒮₁
 
 Γ ⊦ ς₀ : 𝒮₀ ⇒ 𝒮₁      Γ ⊦ ς₁ : 𝒮₀ ⇒ 𝒮₁
 --------------------------------------
 Γ ⊦ ς₀ ≐ ς₁ : 𝒮₀ ⇒ 𝒮₁
 
-Γ ⊦ 𝒮 qctx ω      Γ ⊦ 𝒮′ qctx ω  // TODO: Same about ω
----------------------------      // likewise ⊑ₛ (PROPERTIES of objects: INDICES)
-Γ ⊦ 𝒮 ⊑ᵢ 𝒮′
+Γ ctx
+----------
+Γ ⊦ 𝔽 poly
 
-Γ ⊦ 𝒮 qctx ω
------------------  // TODO: Same
-Γ ⊦ 𝒰̄ targets 𝒮
-
-Γ ; 𝒮 ⊦ 𝔄 qty ω
--------------------- // TODO: Same
-Γ ; 𝒮 ⊦ 𝒰 targets 𝔄
-
-Γ ctx    ℓ lvl
--------------- // TODO: Same
-Γ ⊦ 𝔽 poly ℓ
-
-Γ ⊦ 𝔽₀ poly ω      Γ ⊦ 𝔽₁ poly ω
-----------------------------      // TODO: Same
+Γ ⊦ 𝔽₀ poly      Γ ⊦ 𝔽₁ poly
+----------------------------
 Γ ⊦ 𝔽₀ ≐ 𝔽₁ poly
 
-ℓ lvl
--------- // TODO: We don't need infinite levels no more, correct? In that case `finite` goes.
-ℓ finite
+// PROPERTIES (conventions), indexed by the objects they are properties
+// of. THE BOUND: the level ℓ bounds a type — likewise a telescope, a
+// signature, a qiit-type and a polynomial (Bounds).
 
-ℓ  lvl
-ℓ′ lvl
+Γ ⊦ A type
 ----------
-ℓ ≐ ℓ′ lvl
+Γ ⊦ A ≼ ℓ
 
-ℓ  lvl
-ℓ′ lvl
-------
-ℓ ≼ ℓ′
+Γ ctx
+-------      // n is IN RANGE: below the length of Γ; likewise i < |𝒮|
+n < |Γ|
+
+Γ ⊦ 𝒮 qctx      Γ ⊦ 𝒮′ qctx
+---------------------------      // likewise ⊑ₛ
+Γ ⊦ 𝒮 ⊑ᵢ 𝒮′
+
+Γ ⊦ 𝒮 qctx
+---------------
+Γ ⊦ 𝒰̄ targets 𝒮
+
+Γ ; 𝒮 ⊦ 𝔄 qty
+-------------------
+Γ ; 𝒮 ⊦ 𝒰 targets 𝔄
 
 // PARAMETER forms, indexed by nothing beyond Σ sig: membership in the
 // signature, the side conditions on label lists (Record types), the
-// target lookup, and the arithmetic and order of the numerals that the
-// level rules cite (Levels).
+// target lookup, and the order of the levels (Levels).
 
-(Γ ⊦ x ≔ a : A) ∈ Σ      (Γ ⊦ x : A) ∈ Σ      (Γ ⊦ x ≔ 𝒮 qctx ℓ) ∈ Σ      x ∉ Σ
+(Γ ⊦ x ≔ a : A) ∈ Σ      (Γ ⊦ x : A) ∈ Σ      (Γ ⊦ x ≔ 𝒮 qctx) ∈ Σ      x ∉ Σ
 l̄ distinct      |l̄| = |Δ|      l ∈ l̄      l ∉ l̄
-𝒰̄‖ᵢ = 𝒰      i + j = k      i ⊔ j = k      i ≤ j
+𝒰̄‖ᵢ = 𝒰      ℓ ≤ ℓ′
 
 ## The rules are operations on objects
 
@@ -506,18 +512,17 @@ l̄ distinct      |l̄| = |Δ|      l ∈ l̄      l ∉ l̄
 // determined by the type itself: a type that is both A → B and A′ → B′
 // has A and A′ the same, and B and B′ the same.
 //
-// EVERY TYPE HAS A FINITE BOUND (by induction on how a type is
-// generated): no rule forms a type at ω alone — every formation clause
-// is stated at an arbitrary level ℓ, and ω enters only by ty-lift. So
-// "no top" stays true, and any two types share a finite bound: the
-// equality proposition (⌜A₀⌝ ≡ ⌜A₁⌝ ∈ 𝕌ℓ) of two types always exists.
+// EVERY TYPE HAS A BOUND (by induction on how a type is generated:
+// Bounds has a clause at every former). So any two types share a bound
+// (lvl-lift), and the equality proposition (⌜A₀⌝ ≡ ⌜A₁⌝ ∈ 𝕌ℓ) of two
+// types always exists.
 
 // A form under Γ ▷ A is indexed by Γ and by the type A over it, so a
 // premise stated under Γ ▷ A brings A with it (and likewise for
-// iterated extensions). Γ ▷ 𝕌ℓ is a context (𝕌ℓ type ℓ + 1): a context
+// iterated extensions). Γ ▷ 𝕌ℓ is a context (ty-univ): a context
 // may bind a variable ranging over the codes of the types of a level.
 // What no context binds is "all types": there is no universe of all
-// universes, no 𝕌ω, and Γ ⊦ ⌜𝕌ℓ⌝ : 𝕌ℓ is not derivable (Girard) — a
+// universes, and Γ ⊦ ⌜𝕌ℓ⌝ : 𝕌ℓ is not derivable (Girard) — a
 // universe is coded one level up and nowhere below.
 
 // WHAT IS OWED. The reading rests on facts ABOUT the rules, none of
@@ -529,7 +534,10 @@ l̄ distinct      |l̄| = |Δ|      l ∈ l̄      l ∉ l̄
 //    kin); ⌊−⌋, map and lift. Each is a recursion on how an object is
 //    generated and owes a check at every law.
 //  * THE LEMMAS. Every rule marked LEMMA, by the argument its comment
-//    names; and EVERY TYPE HAS A FINITE BOUND, above.
+//    names; and EVERY TYPE HAS A BOUND, above.
+//  * LEVEL-INDEPENDENCE of the QIIT formers: a signature is read at a
+//    level that bounds it, and what the outer rules use of a reading
+//    does not depend on which (THE LEVEL OF A READING, QIIT section).
 //  * CONSISTENCY — no closed element of 𝟘 — by the setoid model. The
 //    SEMANTICS notes at the rules say what a rule is in that model:
 //    they justify the rules and define nothing.
@@ -539,82 +547,16 @@ l̄ distinct      |l̄| = |Δ|      l ∈ l̄      l ∉ l̄
 
 # Levels
 
-// A level is a natural number or ω. ω is the level of the UNBOUNDED
-// judgements — type ω is typehood with no bound, tel ω, qctx ω, qty ω,
-// qtel ω and poly ω likewise — and the level of no universe: 𝕌ℓ is a
-// type for ℓ finite only (ty-univ), finite meaning equal to a numeral.
-// Levels are LITERALS: the theory has no level variables, so in a rule
-// instance a level is a closed expression over numerals and ω in + and
-// ⊔, which the laws below compute. A level is an object too:
-// ℓ ≐ ℓ′ lvl says that two expressions are the SAME level.
-
-------- (lvl-nat)
-i lvl
-
-------- (lvl-omega)
-ω lvl
-
-ℓ lvl      ℓ′ lvl
------------------ (lvl-plus)
-ℓ + ℓ′ lvl
-
-ℓ lvl      ℓ′ lvl
------------------ (lvl-max)
-ℓ ⊔ ℓ′ lvl
-
-// FINITE levels — the levels at which there is a universe: those equal
-// to a numeral. A numeral is finite, and a sum or maximum of finite
-// levels is finite (lvl-plus-nat, lvl-max-nat). That ω is not finite
-// is the consistency of the laws: none equates ω with a numeral.
-
-ℓ ≐ i lvl
----------- (lvl-finite)
-ℓ finite
-
-// THE LAWS of levels: the arithmetic of the numerals, META-DEFINED on
-// the literals, and ω absorbing.
-
-i + j = k
-------------- (lvl-plus-nat)   // k the sum of the numerals (META)
-i + j ≐ k lvl
-
-i ⊔ j = k
-------------- (lvl-max-nat)    // k the greater of the numerals (META)
-i ⊔ j ≐ k lvl
-
-ℓ lvl
-------------- (lvl-plus-omega)
-ω + ℓ ≐ ω lvl
-
-ℓ lvl
-------------- (lvl-plus-omega-r)
-ℓ + ω ≐ ω lvl
-
-ℓ lvl
-------------- (lvl-max-omega)
-ω ⊔ ℓ ≐ ω lvl
-
-ℓ lvl
-------------- (lvl-max-omega-r)
-ℓ ⊔ ω ≐ ω lvl
-
-// THE ORDER: that of the numerals, with ω above every level.
-
-i ≤ j
------- (lvl-le-nat)   // the order of the numerals (META)
-i ≼ j
-
-ℓ lvl
------- (lvl-le-omega)
-ℓ ≼ ω
-
-ℓ lvl
------- (lvl-le-refl)
-ℓ ≼ ℓ
-
-ℓ₀ ≼ ℓ₁      ℓ₁ ≼ ℓ₂
--------------------- (lvl-le-trans)
-ℓ₀ ≼ ℓ₂
+// A level is a natural number. It is an object like any other, of the
+// simplest kind — a PARAMETER: its space is generated FREELY, by the
+// numerals with no law, so two levels are the same exactly when they
+// are the same numeral; and it is CLOSED, over no context, so grafting
+// does not act on it. Labels and indices are parameters too. ℓ + ℓ′
+// and ℓ ≤ ℓ′ are the sum and the order of the numerals (META). Levels
+// are LITERALS: the theory has no level variables and no level
+// polymorphism. A level indexes a universe, 𝕌ℓ, and BOUNDS types: the
+// property Γ ⊦ A ≼ ℓ, whose clauses are gathered in Bounds, the last
+// section. No form of objects carries a level.
 
 # Signatures
 
@@ -626,19 +568,15 @@ x ∉ Σ
 --------------------- (sig-def)     // A = 𝕌ℓ is the TYPE definition
 Σ (Γ ⊦ x ≔ a : A) sig
 
-Σ Γ ⊦ A type ω
+Σ Γ ⊦ A type
 x ∉ Σ
 ------------------ (sig-decl)    // at A = 𝕌ℓ (ty-univ): a TYPE hole
 Σ (Γ ⊦ x : A) sig
 
-Σ Γ ⊦ 𝒮 qctx ℓ
+Σ Γ ⊦ 𝒮 qctx
 x ∉ Σ
 -------------------------- (sig-qctx)   // a QIIT SIGNATURE, defined once
-Σ (Γ ⊦ x ≔ 𝒮 qctx ℓ) sig                //   over its parameters Γ and
-                                        //   recorded with a level ℓ that
-                                        //   bounds it (any bound; the
-                                        //   record is what a reference
-                                        //   reads its level from)
+Σ (Γ ⊦ x ≔ 𝒮 qctx) sig                  //   over its parameters Γ
 
 // A signature entry is referred to as x[σ] — a SIGNATURE, not an
 // element: what a QIIT former is formed at, in place of the context
@@ -700,7 +638,7 @@ x ∉ Σ
 ε ctx
 
 Γ ctx
-Γ ⊦ A type ω
+Γ ⊦ A type
 --------------- (ctx-ext)
 Γ ▷ A ctx
 
@@ -721,7 +659,7 @@ x ∉ Σ
 ------------- (sub-empty)
 · : Γ ⇒ ε
 
-Γ₁ ⊦ A type ω
+Γ₁ ⊦ A type
 σ : Γ₀ ⇒ Γ₁
 Γ₀ ⊦ t : A[σ]
 ----------------------- (sub-ext)   // A explicit: no premise's judgement
@@ -736,7 +674,7 @@ x ∉ Σ
 ---------------- (sub-wk-iter-zero) // definition
 ↑⁰ : Γ ⇒ Γ
 
-↑ⁱ : Γ ⇒ Θ      Γ ⊦ A type ω
+↑ⁱ : Γ ⇒ Θ      Γ ⊦ A type
 --------------------------- (sub-wk-iter-suc) // definition
 ↑ⁱ⁺¹ : Γ ▷ A ⇒ Θ
 
@@ -753,7 +691,7 @@ x ∉ Σ
 id : Γ ⇒ Γ
 id ≐ ↑⁰ : Γ ⇒ Γ
 
-Γ ⊦ A type ω
+Γ ⊦ A type
 ---------------- (sub-wk) // definition
 ↑ : Γ ▷ A ⇒ Γ
 ↑ ≐ ↑¹ : Γ ▷ A ⇒ Γ
@@ -769,7 +707,7 @@ id ≐ ↑⁰ : Γ ⇒ Γ
 ---------------------- (sub-empty-comp) // clause
 · ∘ σ ≐ · : Γ₀ ⇒ ε
 
-Γ₂ ⊦ A type ω
+Γ₂ ⊦ A type
 τ : Γ₀ ⇒ Γ₁
 σ : Γ₁ ⇒ Γ₂
 Γ₁ ⊦ t : A[σ]
@@ -777,7 +715,7 @@ id ≐ ↑⁰ : Γ ⇒ Γ
 (σ, t) ∘ τ ≐ (σ ∘ τ, t[τ]) : Γ₀ ⇒ Γ₂ ▷ A
 
 σ : Γ₀ ⇒ Γ₁
-Γ₁ ⊦ A type ω
+Γ₁ ⊦ A type
 ------------------------------------- (sub-lift) // definition: σ under a binder
 σ ▷ A : Γ₀ ▷ A[σ] ⇒ Γ₁ ▷ A
 σ ▷ A ≐ (σ ∘ ↑, ☐₀) : Γ₀ ▷ A[σ] ⇒ Γ₁ ▷ A
@@ -810,11 +748,11 @@ id ≐ ↑⁰ : Γ ⇒ Γ
 //       σ ≐ ↑ ∘ (σ, t) ≐ ↑ ∘ τ
 //       t ≐ ☐₀[σ, t] ≐ ☐₀[τ] ∎
 
-Γ ⊦ A type ω
+Γ ⊦ A type
 ------------------------------ (sub-eta) // LEMMA: sub-wk-iter-ext at i = 0
 ↑, ☐₀ ≐ id : Γ ▷ A ⇒ Γ ▷ A
 
-↑ⁱ : Γ ⇒ Θ      Γ ⊦ A type ω
+↑ⁱ : Γ ⇒ Θ      Γ ⊦ A type
 ---------------------------- (sub-wk-iter-comp) // LEMMA
 ↑ⁱ⁺¹ ≐ ↑ⁱ ∘ ↑ : Γ ▷ A ⇒ Θ
 
@@ -832,13 +770,13 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 --------------------------------------------------- (sub-assoc) // LEMMA
 σ₁₀ ∘ (σ₂₁ ∘ σ₃₂) ≐ (σ₁₀ ∘ σ₂₁) ∘ σ₃₂ : Γ₃ ⇒ Γ₀
 
-Γ₁ ⊦ A type ω
+Γ₁ ⊦ A type
 σ : Γ₀ ⇒ Γ₁
 Γ₀ ⊦ t : A[σ]
 ---------------------------- (sub-wk-ext) // LEMMA: weakening cancels a just-added extension
 ↑ ∘ (σ, t) ≐ σ : Γ₀ ⇒ Γ₁
 
-Γ₁ ⊦ Δ tel ω
+Γ₁ ⊦ Δ tel
 σ : Γ₀ ⇒ Γ₁
 τ : Ξ ⇒ Γ₀
 ----------------------------------------------------------- (sub-tel-comp)   // LEMMA, by induction on Δ
@@ -846,27 +784,27 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 
 # Types
 
-// THE TOWER. The types over Γ are generated by the formation clause of
-// each former (in the former's own section below) — one per former,
-// stating its formation and its level bound in one rule, ℓ a level
-// (Levels) — and related to the universes by the BRIDGE below. This
-// section holds what is GENERIC to types: the universe former and the
-// bridge, cumulativity, grafting, and injectivity.
+// THE TOWER. The types over Γ are generated by the formation rule of
+// each former (in the former's own section below) and related to the
+// universes by the BRIDGE below; which levels BOUND a type is a
+// property of it, with a clause per former (Bounds). This section
+// holds what is GENERIC to types: the universe former and the bridge,
+// grafting, and injectivity.
 //
 //  * A CUMULATIVE TOWER 𝕌₀ : 𝕌₁ : 𝕌₂ : … — each universe a type one
 //    level up, never at its own level (Girard), and each a
 //    SUBUNIVERSE of the next: the types bounded by ℓ are CODED by the
 //    elements of 𝕌ℓ (the bridge: univ-i, univ-e and their two laws), so
 //    the slogan reads ⌜𝕌ℓ⌝ : 𝕌(ℓ + 1), and a type bounded by ℓ is bounded
-//    by every level above (ty-lift). There is no top and no universe of all types;
-//    "large" means "one level up", and the unbounded Γ ⊦ A type says
-//    only that A is a type of SOME finite level (Judgements). Levels
+//    by every level above (lvl-lift). There is no top and no universe of all types;
+//    "large" means "one level up", and Γ ⊦ A type states no bound:
+//    every type has one (Judgements). Levels
 //    are LITERALS: the theory has no level variables and no level
-//    polymorphism, and a statement quantifying over 𝕌₀ is a type of
-//    level 1.
-//  * Ω BELOW THE BOTTOM: Ω is a type of level 1 (ty-prop), so
-//    ⌜Ω⌝ : 𝕌₁, and every proposition p has a type of proofs Prf p of
-//    level 0 (prop-lift). Ω itself is deliberately NOT of level 0 —
+//    polymorphism, and a statement quantifying over 𝕌₀ is bounded by
+//    1 and not by 0.
+//  * Ω BELOW THE BOTTOM: Ω is bounded by 1 (lvl-prop), so
+//    ⌜Ω⌝ : 𝕌₁, and every proposition p has a type of proofs Prf p
+//    bounded by 0 (lvl-prf). Ω itself is deliberately NOT bounded by 0 —
 //    the one asymmetry of the tower, and a semantic fact, not a
 //    convention: in a realizability reading a proposition is a
 //    subsingleton and hence data, while the type of all propositions
@@ -886,9 +824,9 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 //    under absurdity — absurdity collapses every equation, type
 //    equations included.)
 
-Γ ctx     ℓ finite
------------------- (ty-univ) // one level up, never at its own
-Γ ⊦ 𝕌ℓ type ℓ + 1
+Γ ctx
+----------- (ty-univ) // bounded one level up, never by its own (lvl-univ)
+Γ ⊦ 𝕌ℓ type
 
 ## Universes
 
@@ -897,8 +835,8 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // type that a codes (univ-e), and the two operations are MUTUALLY
 // INVERSE (univ-beta, univ-eta) — two spaces in bijection, each with
 // its own notation. The level of a code is an INDEX of univ-i, not
-// written (INDICES, conventions): ⌜A⌝ : 𝕌ℓ at every finite ℓ that
-// bounds A, an element of a different space at each. There is no code
+// written (INDICES, conventions): ⌜A⌝ : 𝕌ℓ at every ℓ that bounds A,
+// an element of a different space at each. There is no code
 // former per type former — the code of a Π-type is ⌜A → B⌝ — and
 // grafting passes through ⌜−⌝ and El as through any operation
 // (GRAFTING). Hence two types bounded by ℓ are the same type exactly
@@ -908,10 +846,10 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // code-prop-eq), and facts established one level up descend. THE BOUND
 // IS A PROPERTY OF THE TYPE (INDICES, conventions): where A₀ and A₁
 // are the same type and ℓ bounds A₀, ℓ bounds A₁. CUMULATIVITY is
-// ty-lift, the monotonicity of the bound: a type bounded by ℓ is
-// bounded by every level above, ω included. Between universes it is
-// DERIVED, with no lift former: for a : 𝕌ℓ and ℓ ≼ ℓ′ finite,
-// ⌜El a⌝ : 𝕌ℓ′ (univ-e, ty-lift, univ-i), and El ⌜El a⌝ ≐ El a
+// lvl-lift, the monotonicity of the bound: a type bounded by ℓ is
+// bounded by every level above. Between universes it is
+// DERIVED, with no lift former: for a : 𝕌ℓ and ℓ ≤ ℓ′,
+// ⌜El a⌝ : 𝕌ℓ′ (lvl-el, lvl-lift, univ-i), and El ⌜El a⌝ ≐ El a
 // (univ-beta). SEMANTICS: the codes of level ℓ are a sub-collection of
 // those of level ℓ+1 (the setoid model's `el` embedding is an
 // inclusion). Cumulativity acts
@@ -919,42 +857,37 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // function into 𝕌(ℓ + 1) (η-expand it); a context entry at 𝕌ℓ is not one
 // at 𝕌(ℓ + 1).
 
-Γ ⊦ A type ℓ    ℓ finite
------------------------- (univ-i) // the code of a type
+Γ ⊦ A ≼ ℓ
+------------- (univ-i) // the code of a type, at a level that bounds it
 Γ ⊦ ⌜A⌝ : 𝕌ℓ
 
 Γ ⊦ a : 𝕌ℓ
---------------- (univ-e) // the type that a code codes
-Γ ⊦ El a type ℓ
+------------- (univ-e) // the type that a code codes; ℓ bounds it (lvl-el)
+Γ ⊦ El a type
 
-Γ ⊦ A type ℓ    ℓ finite
------------------------- (univ-beta) // at the code of A in 𝕌ℓ
+Γ ⊦ A ≼ ℓ
+-------------------- (univ-beta) // at the code of A in 𝕌ℓ
 Γ ⊦ El ⌜A⌝ ≐ A type
 
 Γ ⊦ a : 𝕌ℓ
 --------------------- (univ-eta)
 Γ ⊦ ⌜El a⌝ ≐ a : 𝕌ℓ
 
-Γ ⊦ A type ℓ
-ℓ ≼ ℓ′
---------------- (ty-lift)   // cumulativity: ℓ′ any level above ℓ, ω included
-Γ ⊦ A type ℓ′
-
 ## Grafting
 
-// Grafting a type (Substitutions) moves no bound: levels are literals.
-// Its clauses at the formers are the GRAFTING convention's.
+// Grafting a type (Substitutions). Its clauses at the formers are the
+// GRAFTING convention's; it moves no bound (lvl-sub, Bounds).
 
-Γ₁ ⊦ A type ℓ
+Γ₁ ⊦ A type
 σ : Γ₀ ⇒ Γ₁
 --------------------- (ty-sub) // definition
-Γ₀ ⊦ A[σ] type ℓ
+Γ₀ ⊦ A[σ] type
 
-Γ ⊦ A type ω
+Γ ⊦ A type
 ----------------------- (ty-sub-id) // LEMMA, as el-sub-id
 Γ ⊦ A[id] ≐ A type
 
-Γ₂ ⊦ A type ω
+Γ₂ ⊦ A type
 σ : Γ₁ ⇒ Γ₂
 τ : Γ₀ ⇒ Γ₁
 --------------------------------------- (ty-sub-comp) // LEMMA, as el-sub-comp
@@ -1029,18 +962,26 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 ## Variables
 
 // Γ‖ₙ, the type of ☐ₙ in Γ: the (n+1)-th entry from the right,
-// weakened to Γ — DEFINED by its two clauses.
+// weakened to Γ — DEFINED by its two clauses, ALONGSIDE the objects
+// (DEFINITIONS, conventions) and not after them: el-var, which
+// generates elements, cites it. It is a function of Γ and of n IN
+// RANGE, n < |Γ|: n is below the length of Γ, the number of its
+// extensions (contexts that are the same have the same length).
 
-Γ ⊦ A type ω
+n < |Γ|
+------------- (ty-lookup) // definition
+Γ ⊦ Γ‖ₙ type
+
+Γ ⊦ A type
 ------------------------------ (ty-lookup-zero) // clause
 Γ ▷ A ⊦ (Γ ▷ A)‖₀ ≐ A[↑] type
 
-Γ ⊦ Γ‖ₙ type ω
-Γ ⊦ A type ω
+n < |Γ|
+Γ ⊦ A type
 ---------------------------------- (ty-lookup-suc) // clause
 Γ ▷ A ⊦ (Γ ▷ A)‖ₙ₊₁ ≐ Γ‖ₙ[↑] type
 
-Γ ⊦ Γ‖ₙ type ω
+n < |Γ|
 ------------------ (el-var)
 Γ ⊦ ☐ₙ : Γ‖ₙ
 
@@ -1099,13 +1040,13 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 --------------------------------------- (el-sub-comp) // LEMMA, likewise (at a variable: sub-ext-post)
 Γ₀ ⊦ t[σ ∘ τ] ≐ t[σ][τ] : A[σ][τ]
 
-Γ ⊦ A type ω
+Γ ⊦ A type
 σ : Θ ⇒ Γ
 Θ ⊦ t : A[σ]
 ------------------------------- (var-sub-hit)   // clause of grafting, at the leaf
 Θ ⊦ ☐₀[σ, t] ≐ t : A[σ]
 
-Γ ⊦ A type ω
+Γ ⊦ A type
 Γ ⊦ ☐ₙ : B
 σ : Θ ⇒ Γ
 Θ ⊦ t : A[σ]
@@ -1113,34 +1054,32 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 Θ ⊦ ☐ₙ₊₁[σ, t] ≐ ☐ₙ[σ] : B[σ]
 
 Γ ⊦ ☐ₙ : B
-Γ ⊦ A type ω
+Γ ⊦ A type
 ----------------------------------- (var-sub-wk) // LEMMA, by induction on n: sub-wk-iter-ext, then var-sub-hit or var-sub-miss
 Γ ▷ A ⊦ ☐ₙ[↑] ≐ ☐ₙ₊₁ : B[↑]
 
 # Telescopes
 
 // A telescope Δ over Γ is a list of types, each over the ones before
-// it; Γ ⊦ Δ tel ℓ says moreover that ℓ bounds every entry.
+// it; Γ ⊦ Δ ≼ ℓ says that ℓ bounds every entry (Bounds).
 
 Γ ctx
-ℓ lvl
 --------------- (tel-empty)
-Γ ⊦ ε tel ℓ
+Γ ⊦ ε tel
 
-Γ ⊦ A type ℓ
-Γ ▷ A ⊦ Δ tel ℓ
+Γ ▷ A ⊦ Δ tel
 ------------------- (tel-ext)
-Γ ⊦ A ◁ Δ tel ℓ
+Γ ⊦ A ◁ Δ tel
 
-Γ ⊦ Δ tel ℓ
+Γ ⊦ Δ tel
 σ : Ξ ⇒ Γ
 ------------------- (tel-sub) // definition: grafting, entry by entry (GRAFTING)
-Ξ ⊦ Δ[σ] tel ℓ
+Ξ ⊦ Δ[σ] tel
 
 // A context extended by a telescope, and the weakening over it: both
 // DEFINED by recursion on the telescope.
 
-Γ ⊦ Δ tel ω
+Γ ⊦ Δ tel
 ----------- (ctx-tel) // definition
 Γ · Δ ctx
 
@@ -1148,11 +1087,11 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 --------------- (ctx-tel-empty) // clause
 Γ · ε ≐ Γ ctx
 
-Γ ⊦ A ◁ Δ tel ω
+Γ ⊦ A ◁ Δ tel
 ----------------------------- (ctx-tel-ext) // clause
 Γ · (A ◁ Δ) ≐ (Γ ▷ A) · Δ ctx
 
-Γ ⊦ Δ tel ω
+Γ ⊦ Δ tel
 ---------------- (sub-wk-tel) // definition
 ↑Δ : Γ · Δ ⇒ Γ
 
@@ -1160,24 +1099,9 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 ------------------ (sub-wk-tel-empty) // clause
 ↑ε ≐ id : Γ ⇒ Γ
 
-Γ ⊦ A ◁ Δ tel ω
+Γ ⊦ A ◁ Δ tel
 ------------------------------------- (sub-wk-tel-ext) // clause
 ↑(A ◁ Δ) ≐ ↑ ∘ ↑Δ : (Γ ▷ A) · Δ ⇒ Γ
-
-## Telescopes at a level
-
-// The bound of a telescope is a PROPERTY of it, as a type's is: tel ω
-// states none, and the finite instances are what the record former is
-// formed from (see "Record types"). Entrywise, by the corresponding
-// facts about types:
-//   * (raise) Γ ⊦ Δ tel ℓ and ℓ ≼ ℓ′ give Γ ⊦ Δ tel ℓ′, by ty-lift.
-//     The contexts of the later entries are unchanged: Γ ▷ A records
-//     A, not a bound.
-//   * (existence) every telescope has a finite bound — a telescope is
-//     finite and every type has a finite bound; take the greatest and
-//     raise.
-//   * (grafting) tel-sub holds at every level, as stated: levels are
-//     literals, grafting moves none.
 
 ## Operations on telescopes
 
@@ -1186,7 +1110,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // is DEFINED by recursion on the telescope: the first rule of a group
 // gives its form, the next two are its clauses.
 
-Γ₁ ⊦ Δ tel ω
+Γ₁ ⊦ Δ tel
 σ : Γ₀ ⇒ Γ₁
 --------------------------
 σ · Δ : Γ₀ · Δ[σ] ⇒ Γ₁ · Δ
@@ -1195,60 +1119,60 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 -------------------
 σ · ε ≐ σ : Γ₀ ⇒ Γ₁
 
-Γ₁ ⊦ A ◁ Δ tel ω
+Γ₁ ⊦ A ◁ Δ tel
 σ : Γ₀ ⇒ Γ₁
 -----------------------------------------------------------------
 σ · (A ◁ Δ) ≐ (σ ▷ A) · Δ : (Γ₀ ▷ A[σ]) · Δ[σ ▷ A] ⇒ (Γ₁ ▷ A) · Δ
 
-Γ ⊦ Δ tel ω
-Γ · Δ ⊦ B type ω
+Γ ⊦ Δ tel
+Γ · Δ ⊦ B type
 --------------
-Γ ⊦ Δ ▷ B tel ω
+Γ ⊦ Δ ▷ B tel
 
-Γ ⊦ B type ω
+Γ ⊦ B type
 ---------------------
 Γ ⊦ ε ▷ B ≐ B ◁ ε tel
 
-Γ ⊦ A ◁ Δ tel ω
-(Γ ▷ A) · Δ ⊦ B type ω
+Γ ⊦ A ◁ Δ tel
+(Γ ▷ A) · Δ ⊦ B type
 ---------------------------------
 Γ ⊦ (A ◁ Δ) ▷ B ≐ A ◁ (Δ ▷ B) tel
 
-Γ ⊦ Δ tel ω
-Γ · Δ ⊦ B type ω
+Γ ⊦ Δ tel
+Γ · Δ ⊦ B type
 Γ ⊦ ē : Δ
 Γ ⊦ t : B[id, ē]
 --------------------
 Γ ⊦ ē, t : Δ ▷ B
 
-Γ ⊦ B type ω
+Γ ⊦ B type
 Γ ⊦ t : B
 -----------------------
 Γ ⊦ ·, t ≐ t, · : B ◁ ε
 
-Γ ⊦ A ◁ Δ tel ω
-(Γ ▷ A) · Δ ⊦ B type ω
+Γ ⊦ A ◁ Δ tel
+(Γ ▷ A) · Δ ⊦ B type
 Γ ⊦ e : A
 Γ ⊦ ē : Δ[id, e]
 Γ ⊦ t : B[(id, e) · Δ][id, ē]
 ---------------------------------------
 Γ ⊦ (e, ē), t ≐ e, (ē, t) : A ◁ (Δ ▷ B)
 
-Γ ⊦ Δ tel ℓ
-Γ · Δ ⊦ B type ℓ
+Γ ⊦ Δ tel
+Γ · Δ ⊦ B type
 --------------
-Γ ⊦ Δ → B type ℓ
+Γ ⊦ Δ → B type
 
-Γ ⊦ B type ω
+Γ ⊦ B type
 -----------------
 Γ ⊦ ε → B ≐ B type
 
-Γ ⊦ A ◁ Δ tel ω
-(Γ ▷ A) · Δ ⊦ B type ω
+Γ ⊦ A ◁ Δ tel
+(Γ ▷ A) · Δ ⊦ B type
 ----------------------------------
 Γ ⊦ (A ◁ Δ) → B ≐ A → Δ → B type
 
-Γ ⊦ Δ tel ω      Γ · Δ ⊦ t : B      // iterated λ
+Γ ⊦ Δ tel      Γ · Δ ⊦ t : B      // iterated λ
 ------------------------------
 Γ ⊦ λ Δ. t : Δ → B
 
@@ -1256,7 +1180,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 ------------------
 Γ ⊦ λ ε. t ≐ t : B
 
-Γ ⊦ A ◁ Δ tel ω      (Γ ▷ A) · Δ ⊦ t : B
+Γ ⊦ A ◁ Δ tel      (Γ ▷ A) · Δ ⊦ t : B
 ------------------------------------------
 Γ ⊦ λ (A ◁ Δ). t ≐ λ (λ Δ. t) : A → Δ → B
 
@@ -1278,7 +1202,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 ------------- (sp-empty)
 Γ ⊦ · : ε
 
-Γ ▷ A ⊦ Δ tel ω
+Γ ▷ A ⊦ Δ tel
 Γ ⊦ e : A
 Γ ⊦ ē : Δ[id, e]
 ---------------------- (sp-ext)
@@ -1330,7 +1254,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // as the telescope's variables; the ToS system itself never reads.
 //
 σ : Γ ⇒ Ξ
-Ξ ⊦ Δ tel ω
+Ξ ⊦ Δ tel
 Γ ⊦ ē : Δ[σ]
 ----------------- (sub-ext-sp) // definition
 σ , ē : Γ ⇒ Ξ · Δ
@@ -1340,14 +1264,14 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 σ , · ≐ σ : Γ ⇒ Ξ
 
 σ : Γ ⇒ Ξ
-Ξ ⊦ A type ω
-Ξ ▷ A ⊦ Δ tel ω
+Ξ ⊦ A type
+Ξ ▷ A ⊦ Δ tel
 Γ ⊦ e : A[σ]
 Γ ⊦ ē : Δ[σ, e]
 ---------------------------------------- (sub-ext-sp-ext) // clause
 σ , (e, ē) ≐ (σ, e), ē : Γ ⇒ (Ξ ▷ A) · Δ
 
-Γ ⊦ Δ tel ω
+Γ ⊦ Δ tel
 -------------------- (sp-var) // definition
 Γ · Δ ⊦ ☐(Δ) : Δ[↑Δ]
 
@@ -1355,8 +1279,8 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 -------------------- (sp-var-empty) // clause
 Γ ⊦ ☐(ε) ≐ · : ε
 
-Γ ⊦ A type ω
-Γ ▷ A ⊦ Δ tel ω
+Γ ⊦ A type
+Γ ▷ A ⊦ Δ tel
 --------------------------------------------------------- (sp-var-ext) // clause
 (Γ ▷ A) · Δ ⊦ ☐(A ◁ Δ) ≐ ☐₀[↑Δ], ☐(Δ) : (A ◁ Δ)[↑(A ◁ Δ)]
 
@@ -1364,13 +1288,13 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 
 Γ ctx
 ------------ (ty-zero)
-Γ ⊦ 𝟘 type 0
+Γ ⊦ 𝟘 type
 
 Γ ctx
 ------------ (ty-one)
-Γ ⊦ 𝟙 type 0
+Γ ⊦ 𝟙 type
 
-Γ ⊦ A type ω
+Γ ⊦ A type
 Γ ⊦ t : 𝟘
 -------------------- (el-zero-e)
 Γ ⊦ 𝟘-elim t : A
@@ -1378,7 +1302,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // Under an element of 𝟘 any two objects of a space are the same, so
 // 𝟘-elim does not depend on its argument.
 
-Γ ⊦ A type ω
+Γ ⊦ A type
 Γ ⊦ t₀ : 𝟘
 Γ ⊦ t₁ : 𝟘
 ------------------------------------ (el-zero-e-cong) // LEMMA: el-zero-e at the
@@ -1403,7 +1327,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 
 Γ ctx
 ------------ (ty-nat)
-Γ ⊦ ℕ type 0
+Γ ⊦ ℕ type
 
 Γ ctx
 ------------- (el-nat-z)
@@ -1413,27 +1337,27 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 --------------- (el-nat-s)
 Γ ⊦ S t : ℕ
 
-Γ ▷ ℕ ⊦ A type ω
+Γ ▷ ℕ ⊦ A type
 Γ ⊦ z : A[id, Z]
 Γ ▷ ℕ ▷ A ⊦ s : A[↑ ∘ ↑, S ☐₁]
 Γ ⊦ t : ℕ
 -------------------------------- (el-nat-e) // motive A
 Γ ⊦ ℕ-elim z s t : A[id, t]
 
-Γ ▷ ℕ ⊦ A type ω
+Γ ▷ ℕ ⊦ A type
 Γ ⊦ z : A[id, Z]
 Γ ▷ ℕ ▷ A ⊦ s : A[↑ ∘ ↑, S ☐₁]
 ------------------------------------ (el-nat-beta-z)
 Γ ⊦ ℕ-elim z s Z ≐ z : A[id, Z]
 
-Γ ▷ ℕ ⊦ A type ω
+Γ ▷ ℕ ⊦ A type
 Γ ⊦ z : A[id, Z]
 Γ ▷ ℕ ▷ A ⊦ s : A[↑ ∘ ↑, S ☐₁]
 Γ ⊦ t : ℕ
 --------------------------------------------------------------- (el-nat-beta-s)
 Γ ⊦ ℕ-elim z s (S t) ≐ s[id, t, ℕ-elim z s t] : A[id, S t]
 
-Γ ▷ ℕ ⊦ A type ω
+Γ ▷ ℕ ⊦ A type
 Γ ▷ ℕ ⊦ f₀ : A
 Γ ▷ ℕ ⊦ f₁ : A
 Γ ⊦ z : A[id, Z]
@@ -1449,10 +1373,9 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 
 # Π
 
-Γ ⊦ A type ℓ
-Γ ▷ A ⊦ B type ℓ
+Γ ▷ A ⊦ B type
 ------------------ (ty-pi)
-Γ ⊦ A → B type ℓ
+Γ ⊦ A → B type
 
 Γ ▷ A ⊦ f : B
 ---------------------- (el-pi-i)
@@ -1519,12 +1442,11 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 
 # Σ
 
-Γ ⊦ A type ℓ
-Γ ▷ A ⊦ B type ℓ
+Γ ▷ A ⊦ B type
 ------------------ (ty-sigma)
-Γ ⊦ A × B type ℓ
+Γ ⊦ A × B type
 
-Γ ▷ A ⊦ B type ω
+Γ ▷ A ⊦ B type
 Γ ⊦ a : A
 Γ ⊦ b : B[id, a]
 ---------------------- (el-sigma-i)
@@ -1538,13 +1460,13 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 ------------------------------ (el-sigma-e₂)
 Γ ⊦ t .π₂ : B[id, t .π₁]
 
-Γ ▷ A ⊦ B type ω
+Γ ▷ A ⊦ B type
 Γ ⊦ a : A
 Γ ⊦ b : B[id, a]
 ----------------------------- (el-sigma-beta₁)
 Γ ⊦ (a, b) .π₁ ≐ a : A
 
-Γ ▷ A ⊦ B type ω
+Γ ▷ A ⊦ B type
 Γ ⊦ a : A
 Γ ⊦ b : B[id, a]
 ------------------------------------ (el-sigma-beta₂)
@@ -1561,43 +1483,43 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 
 # ⊎
 
-Γ ⊦ A type ℓ
-Γ ⊦ B type ℓ
+Γ ⊦ A type
+Γ ⊦ B type
 ------------------ (ty-sum)     // non-dependent: B over Γ, not Γ ▷ A
-Γ ⊦ A ⊎ B type ℓ
+Γ ⊦ A ⊎ B type
 
-Γ ⊦ B type ω
+Γ ⊦ B type
 Γ ⊦ a : A
 ------------------------ (el-sum-i₁)
 Γ ⊦ inj₁ a : A ⊎ B
 
-Γ ⊦ A type ω
+Γ ⊦ A type
 Γ ⊦ b : B
 ------------------------ (el-sum-i₂)
 Γ ⊦ inj₂ b : A ⊎ B
 
-Γ ▷ A ⊎ B ⊦ C type ω
+Γ ▷ A ⊎ B ⊦ C type
 Γ ▷ A ⊦ u : C[↑, inj₁ ☐₀]
 Γ ▷ B ⊦ v : C[↑, inj₂ ☐₀]
 Γ ⊦ t : A ⊎ B
 ---------------------------------- (el-sum-e) // motive C
 Γ ⊦ ⊎-elim u v t : C[id, t]
 
-Γ ▷ A ⊎ B ⊦ C type ω
+Γ ▷ A ⊎ B ⊦ C type
 Γ ▷ A ⊦ u : C[↑, inj₁ ☐₀]
 Γ ▷ B ⊦ v : C[↑, inj₂ ☐₀]
 Γ ⊦ a : A
 ------------------------------------------------------------ (el-sum-beta₁)
 Γ ⊦ ⊎-elim u v (inj₁ a) ≐ u[id, a] : C[id, inj₁ a]
 
-Γ ▷ A ⊎ B ⊦ C type ω
+Γ ▷ A ⊎ B ⊦ C type
 Γ ▷ A ⊦ u : C[↑, inj₁ ☐₀]
 Γ ▷ B ⊦ v : C[↑, inj₂ ☐₀]
 Γ ⊦ b : B
 ------------------------------------------------------------ (el-sum-beta₂)
 Γ ⊦ ⊎-elim u v (inj₂ b) ≐ v[id, b] : C[id, inj₂ b]
 
-Γ ▷ A ⊎ B ⊦ C type ω
+Γ ▷ A ⊎ B ⊦ C type
 Γ ▷ A ⊎ B ⊦ g : C
 Γ ▷ A ⊦ u : C[↑, inj₁ ☐₀]
 Γ ▷ B ⊦ v : C[↑, inj₂ ☐₀]
@@ -1618,10 +1540,9 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 
 # Quotients
 
-Γ ⊦ A type ℓ
 Γ ▷ A ▷ A[↑] ⊦ R : Ω
---------------------- (ty-quot)   // the relation slot is Ω, at any level of A:
-Γ ⊦ A / R type ℓ                  //   a quotient is at the level of its carrier
+--------------------- (ty-quot)   // the relation slot is Ω, whatever bounds A
+Γ ⊦ A / R type
 
 Γ ▷ A ▷ A[↑] ⊦ R : Ω
 Γ ⊦ a : A
@@ -1635,21 +1556,21 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 ------------------------------------ (el-quot-eq) // R-related elements have the same class
 Γ ⊦ class a ≐ class b : A / R
 
-Γ ▷ (A / R) ⊦ B type ω
+Γ ▷ (A / R) ⊦ B type
 Γ ▷ A ⊦ f : B[↑, class ☐₀]
 Γ ▷ A ▷ A[↑] ▷ Prf R ⊦ f[↑ ∘ ↑ ∘ ↑, ☐₂] ≐ f[↑ ∘ ↑ ∘ ↑, ☐₁] : B[↑ ∘ ↑ ∘ ↑, class ☐₂]
 Γ ⊦ q : A / R
 ------------------------------------ (el-quot-e) // motive B
 Γ ⊦ quot-elim f q : B[id, q]
 
-Γ ▷ (A / R) ⊦ B type ω
+Γ ▷ (A / R) ⊦ B type
 Γ ▷ A ⊦ f : B[↑, class ☐₀]
 Γ ▷ A ▷ A[↑] ▷ Prf R ⊦ f[↑ ∘ ↑ ∘ ↑, ☐₂] ≐ f[↑ ∘ ↑ ∘ ↑, ☐₁] : B[↑ ∘ ↑ ∘ ↑, class ☐₂]
 Γ ⊦ a : A
 ------------------------------------------------------------ (el-quot-beta)
 Γ ⊦ quot-elim f (class a) ≐ f[id, a] : B[id, class a]
 
-Γ ▷ (A / R) ⊦ B type ω
+Γ ▷ (A / R) ⊦ B type
 Γ ▷ (A / R) ⊦ g : B
 Γ ▷ A ⊦ f : B[↑, class ☐₀]
 Γ ▷ A ▷ A[↑] ▷ Prf R ⊦ f[↑ ∘ ↑ ∘ ↑, ☐₂] ≐ f[↑ ∘ ↑ ∘ ↑, ☐₁] : B[↑ ∘ ↑ ∘ ↑, class ☐₂]
@@ -1674,8 +1595,8 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 # Ω: the propositions
 
 Γ ctx
------------- (ty-prop) // and NOT of level 0: no ⌜Ω⌝ : 𝕌₀ — see THE TOWER
-Γ ⊦ Ω type 1
+------------ (ty-prop) // bounded by 1 and NOT by 0: no ⌜Ω⌝ : 𝕌₀ — see THE TOWER
+Γ ⊦ Ω type
 
 // Ω is the universe of mere propositions, below the tower's bottom
 // (⌜Ω⌝ : 𝕌₁, THE TOWER); an element of Ω is a PROPOSITION. Its equality
@@ -1783,7 +1704,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 //    closure r⁺ of an arbitrary relation r, defined by quantifying
 //    over all Ω-valued relations containing r — with no inductive
 //    machinery. And since ty-quot takes its relation at Ω rather
-//    than at a universe, A / r⁺ is at the level of A: quotients by
+//    than at a universe, A / r⁺ is bounded as A is: quotients by
 //    generated congruences stay small.
 //  * Consequences for quotients (whose relation slot is Ω-valued —
 //    see ty-quot):
@@ -1868,11 +1789,11 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 //    price that two quotient types may denote the same setoid while
 //    remaining distinct types.
 
-Γ ⊦ A type ω
+Γ ⊦ A type
 ------------------ (code-squash)
 Γ ⊦ ∥A∥ : Ω
 
-Γ ⊦ A type ω
+Γ ⊦ A type
 Γ ⊦ a : A
 Γ ⊦ b : A
 ---------------------- (code-eq) // A an ARBITRARY type, the universes
@@ -1934,7 +1855,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 ## The proposition lift
 
 // Prf p is the TYPE OF PROOFS of a proposition p — a type bounded by
-// 0, the bottom of the tower, whence by every level (ty-lift), so it
+// 0, the bottom of the tower, whence by every level (lvl-prf, lvl-lift), so it
 // has a code ⌜Prf p⌝ : 𝕌₀. Prf is an operation, so the same
 // proposition has the same type of proofs; prop-restrict is the
 // converse, a law — Prf is INJECTIVE: two propositions with the same
@@ -1970,7 +1891,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 
 Γ ⊦ p : Ω
 ---------------- (prop-lift) // the type of proofs of a proposition
-Γ ⊦ Prf p type 0
+Γ ⊦ Prf p type
 
 Γ ⊦ p₀ : Ω
 Γ ⊦ p₁ : Ω
@@ -1985,7 +1906,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // never binds and the tel-/sp- machinery is reused as is.
 
 // SIDE CONDITIONS on label lists — context-free. A label is a
-// PARAMETER, not an object: no law identifies two labels.
+// PARAMETER (Levels): freely generated, no law identifies two labels.
 
 · distinct
 
@@ -2025,14 +1946,14 @@ l l̄ distinct
 
 ## Rules
 
-// A telescope has a finite bound (existence); and where t : Rec l̄ Δ,
-// the type Rec l̄ Δ is formed by ty-rec — l̄ distinct and |l̄| = |Δ|.
+// Where t : Rec l̄ Δ, the type Rec l̄ Δ is formed by ty-rec — l̄
+// distinct and |l̄| = |Δ|.
 
-Γ ⊦ Δ tel ℓ
+Γ ⊦ Δ tel
 l̄ distinct
 |l̄| = |Δ|
 ------------------ (ty-rec)
-Γ ⊦ Rec l̄ Δ type ℓ
+Γ ⊦ Rec l̄ Δ type
 
 Γ ⊦ ē : Δ
 l̄ distinct
@@ -2129,20 +2050,19 @@ l′ l̄ distinct
 ### Judgements
 
 Γ ctx
-ℓ lvl
 -------------- (qctx-empty)
-Γ ⊦ ε qctx ℓ
+Γ ⊦ ε qctx
 
-Γ ⊦ Φ qctx ℓ      Γ ; Φ ⊦ 𝔄 qty ℓ
+Γ ; Φ ⊦ 𝔄 qty
 ---------------------------------- (qctx-ext)
-Γ ⊦ Φ ▷ 𝔄 qctx ℓ
+Γ ⊦ Φ ▷ 𝔄 qctx
 
-(Γ ⊦ x ≔ 𝒮 qctx ℓ) ∈ Σ
-σ : Θ ⇒ Γ      ℓ ≼ ℓ′
+(Γ ⊦ x ≔ 𝒮 qctx) ∈ Σ
+σ : Θ ⇒ Γ
 --------------------------- (qctx-ref)   // a LEAF: the entry at an instance of
-Σ Θ ⊦ x[σ] qctx ℓ′                       //   its context — its signature (qctx-ref-unfold)
+Σ Θ ⊦ x[σ] qctx                          //   its context — its signature (qctx-ref-unfold)
 
-(Γ ⊦ x ≔ 𝒮 qctx ℓ) ∈ Σ
+(Γ ⊦ x ≔ 𝒮 qctx) ∈ Σ
 σ : Θ ⇒ Γ
 ------------------------ (qctx-ref-unfold)
 Σ Θ ⊦ x[σ] ≐ 𝒮[σ] qctx
@@ -2151,12 +2071,12 @@ l′ l̄ distinct
 // POSITION of the entry Φ ends at, as ⬡ᵢ names it in 𝒮. A PROPERTY of
 // the two signatures (INDICES, conventions), as ⊑ₛ below is.
 
-Γ ⊦ Φ qctx ω
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ Φ qctx
+Γ ⊦ 𝒮 qctx
 ----------- (qctx-prefix)
 Γ ⊦ Φ ⊑ᵢ 𝒮
 
-Γ ⊦ Φ qctx ω
+Γ ⊦ Φ qctx
 ------------ (qctx-prefix-refl)
 Γ ⊦ Φ ⊑₀ Φ
 
@@ -2167,12 +2087,12 @@ l′ l̄ distinct
 // SMALL EXTENSION: Φ′ is Φ followed by El entries only — the local
 // binders of a zone (Elimination).
 
-Γ ⊦ Φ qctx ω
-Γ ⊦ Φ′ qctx ω
+Γ ⊦ Φ qctx
+Γ ⊦ Φ′ qctx
 ------------ (qctx-small)
 Γ ⊦ Φ ⊑ₛ Φ′
 
-Γ ⊦ Φ qctx ω
+Γ ⊦ Φ qctx
 ----------- (qctx-small-refl)
 Γ ⊦ Φ ⊑ₛ Φ
 
@@ -2182,9 +2102,9 @@ l′ l̄ distinct
 
 Γ ⊦ Φ ⊑ᵢ 𝒮
 ------------------ (qctx-remainder) // definition
-Γ ; Φ ⊦ 𝒮 ∖ Φ qtel ω
+Γ ; Φ ⊦ 𝒮 ∖ Φ qtel
 
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ 𝒮 qctx
 ----------------------- (qctx-remainder-refl) // clause
 Γ ; 𝒮 ⊦ 𝒮 ∖ 𝒮 ≐ ε qtel
 
@@ -2196,35 +2116,39 @@ l′ l̄ distinct
 ------------------------ (qctx-remainder-lemma) // LEMMA, by induction on i
 Γ ⊦ Φ · (𝒮 ∖ Φ) ≐ 𝒮 qctx
 
-Γ ⊦ Φ qctx ℓ
+Γ ⊦ Φ qctx
 ----------------- (qty-univ)
-Γ ; Φ ⊦ U qty ℓ
+Γ ; Φ ⊦ U qty
 
-Γ ⊦ Φ qctx ℓ      Γ ; Φ ⊦ 𝕥 : U
+Γ ; Φ ⊦ 𝕥 : U
 ------------------------------- (qty-el)
-Γ ; Φ ⊦ El 𝕥 qty ℓ
+Γ ; Φ ⊦ El 𝕥 qty
 
-Γ ⊦ A type ℓ      Γ ▷ A ; Φ[↑] ⊦ 𝔄 qty ℓ
+Γ ▷ A ; Φ[↑] ⊦ 𝔄 qty
 ----------------------------------------- (qty-pi-ext)   // binds a NOVA variable:
-Γ ; Φ ⊦ A ⇛ 𝔄 qty ℓ                                      //   the Nova zone grows
+Γ ; Φ ⊦ A ⇛ 𝔄 qty                                        //   the Nova zone grows
 
-Γ ; Φ ⊦ 𝕥 : U      Γ ; Φ ▷ El 𝕥 ⊦ 𝔄 qty ℓ
+Γ ; Φ ⊦ 𝕥 : U      Γ ; Φ ▷ El 𝕥 ⊦ 𝔄 qty
 ------------------------------------------ (qty-pi-ind)   // binds a ToS variable:
-Γ ; Φ ⊦ El 𝕥 ⇛ 𝔄 qty ℓ                                    //   the ToS zone grows
+Γ ; Φ ⊦ El 𝕥 ⇛ 𝔄 qty                                      //   the ToS zone grows
 
 // LOOKUP Φ‖ᵢ, the type of ⬡ᵢ in Φ: DEFINED as Γ‖ₙ is, with the ToS
-// shift.
+// shift, for i in range — i < |Φ|, below the length of Φ.
 
-Γ ; Φ ⊦ 𝔄 qty ω
---------------------------------- (qty-lookup-zero)
+Γ ⊦ Φ qctx      i < |Φ|
+------------------------ (qty-lookup) // definition
+Γ ; Φ ⊦ Φ‖ᵢ qty
+
+Γ ; Φ ⊦ 𝔄 qty
+--------------------------------- (qty-lookup-zero) // clause
 Γ ; Φ ▷ 𝔄 ⊦ (Φ ▷ 𝔄)‖₀ ≐ 𝔄[⇑] qty
 
-Γ ; Φ ⊦ Φ‖ᵢ qty ω      Γ ; Φ ⊦ 𝔄 qty ω
--------------------------------------------- (qty-lookup-suc)
+i < |Φ|      Γ ; Φ ⊦ 𝔄 qty
+-------------------------------------------- (qty-lookup-suc) // clause
 Γ ; Φ ▷ 𝔄 ⊦ (Φ ▷ 𝔄)‖ᵢ₊₁ ≐ (Φ‖ᵢ)[⇑] qty
 
-Γ ; Φ ⊦ Φ‖ᵢ qty ω
------------------- (qtm-var)
+Γ ⊦ Φ qctx      i < |Φ|
+------------------------ (qtm-var)
 Γ ; Φ ⊦ ⬡ᵢ : Φ‖ᵢ
 
 Γ ; Φ ⊦ 𝕥 : A ⇛ 𝔄      Γ ⊦ t : A
@@ -2245,16 +2169,15 @@ l′ l̄ distinct
 
 ### Levels
 
-// The level ℓ of qctx ℓ, qty ℓ and qtel ℓ is a level (Levels): every
-// Nova type embedded is typed at level ℓ at its position, and the ω
-// instances are the unbounded signatures.
-// The bound can be raised, entrywise by ty-lift. The level is
-// LOAD-BEARING: with an external domain one level up — say
-// (a : 𝕌ℓ) — the sort's decoding would contain 𝕌ℓ as a RETRACT
-// (eliminate at constant motive 𝕌ℓ with method a ↦ a), the classic
-// type-in-type collapse; so such a signature is at ℓ+1 and its sorts
-// are types of level ℓ+1, and the model agrees — a universe cannot be
-// constructed while consulting its own totality.
+// A signature is BOUNDED by ℓ when every Nova type embedded in it is
+// (lvl-qctx-*, lvl-qty-*, Bounds), and its sorts are then types
+// bounded by ℓ (lvl-qiit). The bound is LOAD-BEARING: with an external
+// domain one level up — say (a : 𝕌ℓ) — the sort's decoding would
+// contain 𝕌ℓ as a RETRACT (eliminate at constant motive 𝕌ℓ with method
+// a ↦ a), the classic type-in-type collapse; so such a signature is
+// bounded by ℓ+1 and not by ℓ, and so are its sorts, and the model
+// agrees — a universe cannot be constructed while consulting its own
+// totality.
 
 ### Substitution
 
@@ -2268,7 +2191,7 @@ l′ l̄ distinct
 // (qtm-sub-var-hit, qtm-sub-var-miss). 𝕚𝕕, ⇑, ∘ and the lift are
 // DEFINED as id, ↑, ∘ and σ ▷ A are, and the lemmas are theirs.
 
-Γ ⊦ Φ qctx ω
+Γ ⊦ Φ qctx
 --------------- (qsub-empty)
 Γ ⊦ · : Φ ⇒ ε
 
@@ -2276,11 +2199,11 @@ l′ l̄ distinct
 ---------------------------------------- (qsub-ext)
 Γ ⊦ (ς, 𝕥) : Φ₀ ⇒ Φ₁ ▷ 𝔄
 
-Γ ⊦ Φ qctx ω
+Γ ⊦ Φ qctx
 ------------------- (qsub-id) // definition: the variables of Φ
 Γ ⊦ 𝕚𝕕 : Φ ⇒ Φ
 
-Γ ; Φ ⊦ 𝔄 qty ω
+Γ ; Φ ⊦ 𝔄 qty
 ---------------------- (qsub-wk) // definition: the variables of Φ, shifted
 Γ ⊦ ⇑ : Φ ▷ 𝔄 ⇒ Φ
 
@@ -2297,17 +2220,17 @@ l′ l̄ distinct
 ------------------------------------ (qsub-empty-unique) // LEMMA, as sub-empty-unique
 Γ ⊦ ς₀ ≐ ς₁ : Φ ⇒ ε
 
-Γ ⊦ ς : Φ₀ ⇒ Φ₁      Γ ; Φ₁ ⊦ 𝔄 qty ω
+Γ ⊦ ς : Φ₀ ⇒ Φ₁      Γ ; Φ₁ ⊦ 𝔄 qty
 --------------------------------------------- (qsub-lift)   // definition
 Γ ⊦ ς ▷ 𝔄 ≐ (ς ∘ ⇑, ⬡₀) : Φ₀ ▷ 𝔄[ς] ⇒ Φ₁ ▷ 𝔄
 
-Γ ; Φ₁ ⊦ 𝔄 qty ω      Γ ⊦ ς : Φ₀ ⇒ Φ₁
+Γ ; Φ₁ ⊦ 𝔄 qty      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 ------------------------------------- (qty-sub) // definition
-Γ ; Φ₀ ⊦ 𝔄[ς] qty ω
+Γ ; Φ₀ ⊦ 𝔄[ς] qty
 
-Γ ; Φ₁ ⊦ Ψ qtel ω      Γ ⊦ ς : Φ₀ ⇒ Φ₁
+Γ ; Φ₁ ⊦ Ψ qtel      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 ------------------------------------- (qtel-sub) // definition
-Γ ; Φ₀ ⊦ Ψ[ς] qtel ω
+Γ ; Φ₀ ⊦ Ψ[ς] qtel
 
 Γ ; Φ₁ ⊦ 𝔗 qdual      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 -------------------------------------- (qdual-sub) // definition
@@ -2317,11 +2240,11 @@ l′ l̄ distinct
 ------------------------------------- (qtm-sub) // definition
 Γ ; Φ₀ ⊦ 𝕥[ς] : 𝔄[ς]
 
-Γ ; Φ ⊦ Φ‖ᵢ qty ω
+Γ ⊦ Φ qctx      i < |Φ|
 --------------------------- (qtm-sub-var-id) // LEMMA, as el-sub-id
 Γ ; Φ ⊦ ⬡ᵢ[𝕚𝕕] ≐ ⬡ᵢ : Φ‖ᵢ
 
-Γ ; Φ ⊦ Φ‖ᵢ qty ω      Γ ; Φ ⊦ 𝔄 qty ω
+i < |Φ|      Γ ; Φ ⊦ 𝔄 qty
 --------------------------------------- (qtm-sub-var-wk) // LEMMA, as var-sub-wk
 Γ ; Φ ▷ 𝔄 ⊦ ⬡ᵢ[⇑] ≐ ⬡ᵢ₊₁ : (Φ‖ᵢ)[⇑]
 
@@ -2346,21 +2269,21 @@ l′ l̄ distinct
 // (qctx-nsub-ref). 𝕚𝕕, ⇑ and ∘ commute with it, by induction on the
 // ToS context.
 
-Γ ⊦ Φ qctx ω      σ : Θ ⇒ Γ
+Γ ⊦ Φ qctx      σ : Θ ⇒ Γ
 -------------------------- (qctx-nsub) // definition
-Θ ⊦ Φ[σ] qctx ω
+Θ ⊦ Φ[σ] qctx
 
-(Γ ⊦ x ≔ 𝒮 qctx ℓ) ∈ Σ      ρ : Γ₁ ⇒ Γ      σ : Θ ⇒ Γ₁
+(Γ ⊦ x ≔ 𝒮 qctx) ∈ Σ      ρ : Γ₁ ⇒ Γ      σ : Θ ⇒ Γ₁
 ------------------------------------------------------------- (qctx-nsub-ref) // clause, at the leaf
 Σ Θ ⊦ x[ρ][σ] ≐ x[ρ ∘ σ] qctx
 
-Γ ; Φ ⊦ 𝔄 qty ω      σ : Θ ⇒ Γ
+Γ ; Φ ⊦ 𝔄 qty      σ : Θ ⇒ Γ
 ----------------------------- (qty-nsub) // definition
-Θ ; Φ[σ] ⊦ 𝔄[σ] qty ω
+Θ ; Φ[σ] ⊦ 𝔄[σ] qty
 
-Γ ; Φ ⊦ Ψ qtel ω      σ : Θ ⇒ Γ
+Γ ; Φ ⊦ Ψ qtel      σ : Θ ⇒ Γ
 ------------------------------ (qtel-nsub) // definition
-Θ ; Φ[σ] ⊦ Ψ[σ] qtel ω
+Θ ; Φ[σ] ⊦ Ψ[σ] qtel
 
 Γ ; Φ ⊦ 𝔗 qdual      σ : Θ ⇒ Γ
 ------------------------------- (qdual-nsub) // definition
@@ -2391,117 +2314,133 @@ l′ l̄ distinct
 // object read (DEFINITIONS, conventions): the rule named for the
 // reading gives its form, and the rules named after it, one per ToS
 // former, are its clauses. So is the exchange.
+//
+// THE LEVEL OF A READING. A sort is read as a variable ranging over a
+// universe (refl-qty-univ), so a reading is taken AT A LEVEL ℓ that
+// bounds the signature: it is a function of the ToS object AND of ℓ.
+// The level is an index, not written — like the level of a code — and
+// one reading uses one level throughout: ι(𝒮) fills the sort variables
+// with the codes ⌜𝒮.𝕤 …⌝ taken at ℓ, which the bound of 𝒮 allows
+// (lvl-qiit, univ-i). LEVEL-INDEPENDENCE (owed — WHAT IS OWED):
+// instantiated at the initial algebra, a reading does not depend on
+// its level. The level occurs where a sort variable is typed and where
+// ι fills it; the variable is used only under El, and El ⌜𝒮.𝕤 …⌝ is
+// 𝒮.𝕤 … (univ-beta), which leaves no level. So the arity
+// ⟦𝒮‖𝕤⟧ᵗ[id, ι(𝒮)], the type of a constructor and the displayed and
+// section telescopes at ι(𝒮) are the same at every level that bounds
+// 𝒮, and 𝒮.𝕤 ē, 𝒮.𝕔 θ and 𝒮-elim d̄ are formed from the signature
+// alone. The proof is the induction along the prefixes of 𝒮 that
+// Initial algebra owes.
 
-Γ ⊦ Δ tel ω
-Γ ⊦ A type ω
+Γ ⊦ Δ tel
+Γ ⊦ A type
 ---------------------------------------------------------------- (sub-exchange)   // definition; at Δ = ⟦Φ⟧ below
 ξ ≐ (↑Δ ∘ ↑, ☐₀), ☐(Δ)[↑] : Γ·Δ ▷ A[↑Δ] ⇒ (Γ ▷ A)·Δ[↑]
 
-Γ ⊦ Δ tel ω
-Γ ⊦ A type ω
+Γ ⊦ Δ tel
+Γ ⊦ A type
 ---------------------------------------------------------------- (sub-exchange-inv) // definition
 ξ⁻¹ ≐ (↑ · Δ), ☐₀[↑Δ[↑]] : (Γ ▷ A)·Δ[↑] ⇒ Γ·Δ ▷ A[↑Δ]
 
-Γ ⊦ Δ tel ω
-Γ ⊦ A type ω
+Γ ⊦ Δ tel
+Γ ⊦ A type
 ------------------------------------------------------------------------------------------------------------ (sub-exchange-iso) // LEMMA
 ξ ∘ ξ⁻¹ ≐ id : (Γ ▷ A)·Δ[↑] ⇒ (Γ ▷ A)·Δ[↑]      ξ⁻¹ ∘ ξ ≐ id : Γ·Δ ▷ A[↑Δ] ⇒ Γ·Δ ▷ A[↑Δ]
 
-Γ ⊦ 𝒮 qctx ω
-Γ ⊦ Δ tel ω
+Γ ⊦ 𝒮 qctx
+Γ ⊦ Δ tel
 ----------------------------------- (sub-exchange-tel)
 ξ_Δ : Γ·⟦𝒮⟧·Δ[↑⟦𝒮⟧]  ⇒  Γ·Δ·⟦𝒮⟧[↑Δ]
 
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ 𝒮 qctx
 ------------------------ (sub-exchange-empty)
 ξ_ε ≐ id : Γ·⟦𝒮⟧ ⇒ Γ·⟦𝒮⟧
 
-Γ ⊦ 𝒮 qctx ω      Γ ⊦ A type ω      Γ ▷ A ⊦ Δ tel ω
+Γ ⊦ 𝒮 qctx      Γ ⊦ A type      Γ ▷ A ⊦ Δ tel
 ------------------------------------------------------------------------------- (sub-exchange-cons)
 ξ_(A ◁ Δ) ≐ ξ_Δ ∘ (ξ · Δ[↑⟦𝒮[↑]⟧]) : Γ·⟦𝒮⟧·(A ◁ Δ)[↑⟦𝒮⟧] ⇒ (Γ ▷ A)·Δ·⟦𝒮[↑]⟧[↑Δ]
 
-Γ ⊦ Φ qctx ℓ
------------------------ (refl-qctx)   // a sort entry at level ℓ+1, the
-Γ ⊦ ⟦Φ⟧ tel ℓ + 1                       //   rest at ℓ (refl-qty)
+Γ ⊦ Φ ≼ ℓ
+----------------------- (refl-qctx)   // the reading at ℓ, a level that
+Γ ⊦ ⟦Φ⟧ tel                             //   bounds Φ
 
 Γ ctx
 ------------------- (refl-qctx-empty)
 Γ ⊦ ⟦ε⟧ ≐ ε tel
 
-Γ ; Φ ⊦ 𝔄 qty ω
+Γ ; Φ ⊦ 𝔄 qty
 --------------------------- (refl-qctx-ext)
 Γ ⊦ ⟦Φ ▷ 𝔄⟧ ≐ ⟦Φ⟧ ▷ ⟦𝔄⟧ tel
 
-Γ ; Φ ⊦ Ψ qtel ℓ
+Γ ⊦ Φ ≼ ℓ      Γ ; Φ ⊦ Ψ qtel
 ------------------------------ (refl-qtel)   // ⟦Φ · Ψ⟧ ≐ ⟦Φ⟧ · ⟦Ψ⟧, by induction
-Γ·⟦Φ⟧ ⊦ ⟦Ψ⟧ tel ℓ + 1
+Γ·⟦Φ⟧ ⊦ ⟦Ψ⟧ tel
 
-Γ ⊦ Φ qctx ω
+Γ ⊦ Φ qctx
 ---------------------- (refl-qtel-empty)
 Γ·⟦Φ⟧ ⊦ ⟦ε⟧ ≐ ε tel
 
-Γ ; Φ ⊦ 𝔄 qty ω      Γ ; Φ ▷ 𝔄 ⊦ Ψ qtel ω
+Γ ; Φ ⊦ 𝔄 qty      Γ ; Φ ▷ 𝔄 ⊦ Ψ qtel
 --------------------------------------------------------- (refl-qtel-ext)
 Γ·⟦Φ⟧ ⊦ ⟦𝔄 ◁ Ψ⟧ ≐ ⟦𝔄⟧ ◁ ⟦Ψ⟧ tel
 
-Γ ; Φ ⊦ 𝔄 qty ℓ
----------------------------- (refl-qty)   // a sort entry at level ℓ+1, a point
-Γ·⟦Φ⟧ ⊦ ⟦𝔄⟧ type ℓ + 1                       //   or equation entry at level ℓ
+Γ ⊦ Φ ≼ ℓ      Γ ; Φ ⊦ 𝔄 qty
+---------------------------- (refl-qty)
+Γ·⟦Φ⟧ ⊦ ⟦𝔄⟧ type
 
-Γ ⊦ Φ qctx ℓ
-ℓ finite
---------------------- (refl-qty-univ)
+Γ ⊦ Φ ≼ ℓ
+--------------------- (refl-qty-univ) // ℓ the level of the reading
 Γ·⟦Φ⟧ ⊦ ⟦U⟧ ≐ 𝕌ℓ type
 
 Γ ; Φ ⊦ 𝕥 : U
 -------------------------- (refl-qty-el)
 Γ·⟦Φ⟧ ⊦ ⟦El 𝕥⟧ ≐ El ⟦𝕥⟧ type
 
-Γ ⊦ A type ω      Γ ▷ A ; Φ[↑] ⊦ 𝔄 qty ω
+Γ ⊦ A type      Γ ▷ A ; Φ[↑] ⊦ 𝔄 qty
 ----------------------------------------- (refl-qty-pi-ext)
 Γ·⟦Φ⟧ ⊦ ⟦A ⇛ 𝔄⟧ ≐ A[↑⟦Φ⟧] → ⟦𝔄⟧[ξ] type
 
-Γ ; Φ ▷ El 𝕥 ⊦ 𝔄 qty ω
+Γ ; Φ ▷ El 𝕥 ⊦ 𝔄 qty
 ------------------------------------- (refl-qty-pi-ind)
 Γ·⟦Φ⟧ ⊦ ⟦El 𝕥 ⇛ 𝔄⟧ ≐ El ⟦𝕥⟧ → ⟦𝔄⟧ type
 
-Γ ; Φ ⊦ 𝕥 : 𝔄      Γ ; Φ ⊦ 𝔄 qty ω
+Γ ; Φ ⊦ 𝕥 : 𝔄      Γ ; Φ ⊦ 𝔄 qty
 ---------------------------- (refl-qtm)
 Γ·⟦Φ⟧ ⊦ ⟦𝕥⟧ : ⟦𝔄⟧
 
-Γ ⊦ Φ qctx ω
+Γ ⊦ Φ qctx
 ---------------------------- (refl-qtm-var) // definition depends on the identity: ⟦𝔄[⇑]⟧ ≐ ⟦𝔄⟧[↑]
 Γ·⟦Φ⟧ ⊦ ⟦⬡ᵢ⟧ : ⟦Φ‖ᵢ⟧
 
-Γ ⊦ Φ ▷ 𝔄 qctx ω
+Γ ⊦ Φ ▷ 𝔄 qctx
 -------------------------------- (refl-qtm-var-zero)
 Γ·⟦Φ⟧ ▷ ⟦𝔄⟧ ⊦ ⟦⬡₀⟧ ≐ ☐₀ : ⟦𝔄⟧[↑]
 
-Γ ⊦ Φ ▷ 𝔄 qctx ω
+Γ ⊦ Φ ▷ 𝔄 qctx
 ----------------------------------------- (refl-qtm-var-suc)
 Γ·⟦Φ⟧ ▷ ⟦𝔄⟧ ⊦ ⟦⬡ᵢ₊₁⟧ ≐ ⟦⬡ᵢ⟧[↑] : ⟦Φ‖ᵢ⟧[↑]
 
 // corollary
-Γ ⊦ Φ qctx ω
+Γ ⊦ Φ qctx
 ------------------------- (refl-qtm-var-index)
 Γ·⟦Φ⟧ ⊦ ⟦⬡ᵢ⟧ ≐ ☐ᵢ : ⟦Φ‖ᵢ⟧
 
-Γ ; Φ ⊦ 𝕥 : A ⇛ 𝔄      Γ ; Φ ⊦ A ⇛ 𝔄 qty ω
+Γ ; Φ ⊦ 𝕥 : A ⇛ 𝔄      Γ ; Φ ⊦ A ⇛ 𝔄 qty
 Γ ⊦ t : A
 ---------------------------------------- (refl-qtm-app-ext)
 Γ·⟦Φ⟧ ⊦ ⟦𝕥 t⟧ ≐ ⟦𝕥⟧ t[↑⟦Φ⟧] : ⟦𝔄[id, t]⟧ // depends on: ⟦𝔄[id, t]⟧ ≐ ⟦𝔄⟧[(id, t) · ⟦Φ⟧[↑]]
                                          // note that: ξ ∘ (id, t[↑⟦Φ⟧]) ≐ (id, t) · ⟦Φ⟧[↑]
 
-Γ ; Φ ⊦ 𝕥 : El 𝕦 ⇛ 𝔄      Γ ; Φ ⊦ El 𝕦 ⇛ 𝔄 qty ω
+Γ ; Φ ⊦ 𝕥 : El 𝕦 ⇛ 𝔄      Γ ; Φ ⊦ El 𝕦 ⇛ 𝔄 qty
 Γ ; Φ ⊦ 𝕥' : El 𝕦
 --------------------------------------- (refl-qtm-app-ind)
 Γ·⟦Φ⟧ ⊦ ⟦𝕥 𝕥'⟧ ≐ ⟦𝕥⟧ ⟦𝕥'⟧ : ⟦𝔄[𝕚𝕕, 𝕥']⟧ // depends on: ⟦𝔄[𝕚𝕕, 𝕥']⟧ ≐ ⟦𝔄⟧[id, ⟦𝕥'⟧]
 
-Γ ▷ A ; Φ[↑] ⊦ 𝕥 : 𝔄      Γ ; Φ ⊦ A ⇛ 𝔄 qty ω
+Γ ▷ A ; Φ[↑] ⊦ 𝕥 : 𝔄      Γ ; Φ ⊦ A ⇛ 𝔄 qty
 ------------------------------------------- (refl-qtm-lam-ext)
 Γ·⟦Φ⟧ ⊦ ⟦λ 𝕥⟧ ≐ λ ⟦𝕥⟧[ξ] : A[↑⟦Φ⟧] → ⟦𝔄⟧[ξ]
 
-Γ ; Φ ⊦ 𝕥₀ : El 𝕦      Γ ; Φ ⊦ El 𝕦 qty ω
+Γ ; Φ ⊦ 𝕥₀ : El 𝕦      Γ ; Φ ⊦ El 𝕦 qty
 Γ ; Φ ⊦ 𝕥₁ : El 𝕦
 ---------------------------------------------------------- (refl-qtm-eq)   // the code of the
 Γ·⟦Φ⟧ ⊦ ⟦𝕥₀ ≡ 𝕥₁⟧ ≐ ⌜Prf (⟦𝕥₀⟧ ≡ ⟦𝕥₁⟧ ∈ El ⟦𝕦⟧)⌝ : ⟦U⟧             //   equation's type of proofs
@@ -2511,7 +2450,7 @@ l′ l̄ distinct
 // a spine of the inductive domains read at them. (The tail's split is
 // at the instantiated body 𝔄[id, e], by the clauses of grafting.)
 
-Γ ; 𝒮 ⊦ 𝔄 qty ω      Γ ⊦ θ : ⟦𝔄⟧ᵗ[id, ι(𝒮)]
+Γ ; 𝒮 ⊦ 𝔄 qty      Γ ⊦ θ : ⟦𝔄⟧ᵗ[id, ι(𝒮)]
 ---------------------------------------------------------------- (sp-split)
 Γ ⊦ θᴺ : 𝔄ᵗᴺ      Γ ⊦ θᵀ : ⟦𝔄ᵗᵀ⟧[id, θᴺ, ι(𝒮)]
 
@@ -2519,11 +2458,11 @@ l′ l̄ distinct
 ------------------------------------------------------- (sp-split-empty)
 Γ ⊦ (·)ᴺ ≐ · : 𝔄ᵗᴺ      Γ ⊦ (·)ᵀ ≐ · : ⟦𝔄ᵗᵀ⟧[id, ·, ι(𝒮)]
 
-Γ ; 𝒮 ⊦ A ⇛ 𝔄 qty ω      Γ ⊦ e, θ : ⟦A ⇛ 𝔄⟧ᵗ[id, ι(𝒮)]
+Γ ; 𝒮 ⊦ A ⇛ 𝔄 qty      Γ ⊦ e, θ : ⟦A ⇛ 𝔄⟧ᵗ[id, ι(𝒮)]
 ---------------------------------------------------------------------------------------- (sp-split-ext)
 Γ ⊦ (e, θ)ᴺ ≐ e, θᴺ : (A ⇛ 𝔄)ᵗᴺ      Γ ⊦ (e, θ)ᵀ ≐ θᵀ : ⟦(A ⇛ 𝔄)ᵗᵀ⟧[id, (e, θ)ᴺ, ι(𝒮)]
 
-Γ ; 𝒮 ⊦ El 𝕥 ⇛ 𝔄 qty ω      Γ ⊦ e, θ : ⟦El 𝕥 ⇛ 𝔄⟧ᵗ[id, ι(𝒮)]
+Γ ; 𝒮 ⊦ El 𝕥 ⇛ 𝔄 qty      Γ ⊦ e, θ : ⟦El 𝕥 ⇛ 𝔄⟧ᵗ[id, ι(𝒮)]
 ---------------------------------------------------------------------------------------- (sp-split-ind)
 Γ ⊦ (e, θ)ᴺ ≐ θᴺ : (El 𝕥 ⇛ 𝔄)ᵗᴺ      Γ ⊦ (e, θ)ᵀ ≐ e, θᵀ : ⟦(El 𝕥 ⇛ 𝔄)ᵗᵀ⟧[id, θᴺ, ι(𝒮)]
 
@@ -2535,31 +2474,31 @@ l′ l̄ distinct
 // telescope of the external domains, and 𝔗ᵀ, the qiit-telescope of
 // the inductive domains over the zone extended by 𝔗ᴺ.
 
-Γ ⊦ Φ qctx ω
+Γ ⊦ Φ qctx
 ---------------------------------- (qtel)
-Γ ; Φ ⊦ Ψ qtel ω     Γ ⊦ Φ · Ψ qctx ω
+Γ ; Φ ⊦ Ψ qtel     Γ ⊦ Φ · Ψ qctx
 
-Γ ⊦ Φ qctx ℓ
+Γ ⊦ Φ qctx
 ------------------------------------------- (qtel-empty)
-Γ ; Φ ⊦ ε qtel ℓ      Γ ⊦ Φ · ε ≐ Φ qctx
+Γ ; Φ ⊦ ε qtel      Γ ⊦ Φ · ε ≐ Φ qctx
 
-Γ ; Φ ⊦ 𝔄 qty ℓ      Γ ; Φ ▷ 𝔄 ⊦ Ψ qtel ℓ
+Γ ; Φ ▷ 𝔄 ⊦ Ψ qtel
 ------------------------------------------------------------- (qtel-ext)
-Γ ; Φ ⊦ 𝔄 ◁ Ψ qtel ℓ      Γ ⊦ Φ · (𝔄 ◁ Ψ) ≐ (Φ ▷ 𝔄) · Ψ qctx
+Γ ; Φ ⊦ 𝔄 ◁ Ψ qtel      Γ ⊦ Φ · (𝔄 ◁ Ψ) ≐ (Φ ▷ 𝔄) · Ψ qctx
 
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ 𝒮 qctx
 ------------------------------------------------------------------- (qdual)
-Γ ; 𝒮 ⊦ 𝔗 qdual     Γ ⊦ 𝔗ᴺ tel ω    Γ · 𝔗ᴺ ; 𝒮[↑𝔗ᴺ] ⊦ 𝔗ᵀ qtel ω
+Γ ; 𝒮 ⊦ 𝔗 qdual     Γ ⊦ 𝔗ᴺ tel    Γ · 𝔗ᴺ ; 𝒮[↑𝔗ᴺ] ⊦ 𝔗ᵀ qtel
 
 Γ ; 𝒮 ⊦ 𝔗 qdual
 -------------- (isp)
 Γ ; 𝒮 ⊦ ī : 𝔗
 
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ 𝒮 qctx
 ---------------------------------------------------------------- (qdual-empty)
 Γ ; 𝒮 ⊦ ε qdual      Γ ⊦ εᴺ ≐ ε tel      Γ ; 𝒮 ⊦ εᵀ ≐ ε qtel
 
-Γ ⊦ A type ω      Γ ▷ A ; 𝒮[↑] ⊦ 𝔗 qdual
+Γ ⊦ A type      Γ ▷ A ; 𝒮[↑] ⊦ 𝔗 qdual
 ----------------------------------------------------------------------------------------------------------- (qdual-ext)
 Γ ; 𝒮 ⊦ A ◁ 𝔗 qdual      Γ ⊦ (A ◁ 𝔗)ᴺ ≐ A ◁ 𝔗ᴺ tel      Γ · (A ◁ 𝔗ᴺ) ; 𝒮[↑(A ◁ 𝔗ᴺ)] ⊦ (A ◁ 𝔗)ᵀ ≐ 𝔗ᵀ qtel
 
@@ -2569,31 +2508,31 @@ l′ l̄ distinct
 
 // Π over a dual: the binders in order, by the dual's two projections.
 
-Γ ; 𝒮 ⊦ 𝔗 qdual      Γ · 𝔗ᴺ ; 𝒮[↑𝔗ᴺ] · 𝔗ᵀ ⊦ 𝔄 qty ω
+Γ ; 𝒮 ⊦ 𝔗 qdual      Γ · 𝔗ᴺ ; 𝒮[↑𝔗ᴺ] · 𝔗ᵀ ⊦ 𝔄 qty
 --------------------------------------------------- (qdual-pi)
-Γ ; 𝒮 ⊦ 𝔗 ⇛ 𝔄 qty ω
+Γ ; 𝒮 ⊦ 𝔗 ⇛ 𝔄 qty
 
-Γ ; 𝒮 ⊦ 𝔄 qty ω
+Γ ; 𝒮 ⊦ 𝔄 qty
 ------------------------- (qdual-pi-empty)
 Γ ; 𝒮 ⊦ ε ⇛ 𝔄 ≐ 𝔄 qty
 
-Γ ⊦ A type ω      Γ ▷ A ; 𝒮[↑] ⊦ 𝔗 qdual      (Γ ▷ A) · 𝔗ᴺ ; 𝒮[↑(A ◁ 𝔗ᴺ)] · 𝔗ᵀ ⊦ 𝔄 qty ω
+Γ ⊦ A type      Γ ▷ A ; 𝒮[↑] ⊦ 𝔗 qdual      (Γ ▷ A) · 𝔗ᴺ ; 𝒮[↑(A ◁ 𝔗ᴺ)] · 𝔗ᵀ ⊦ 𝔄 qty
 ------------------------------------------------------------------------------------ (qdual-pi-ext)
 Γ ; 𝒮 ⊦ (A ◁ 𝔗) ⇛ 𝔄 ≐ A ⇛ (𝔗 ⇛ 𝔄) qty
 
-Γ ; 𝒮 ⊦ 𝕥 : U      Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔗 qdual      Γ · 𝔗ᴺ ; (𝒮 ▷ El 𝕥)[↑𝔗ᴺ] · 𝔗ᵀ ⊦ 𝔄 qty ω
+Γ ; 𝒮 ⊦ 𝕥 : U      Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔗 qdual      Γ · 𝔗ᴺ ; (𝒮 ▷ El 𝕥)[↑𝔗ᴺ] · 𝔗ᵀ ⊦ 𝔄 qty
 ----------------------------------------------------------------------------------- (qdual-pi-ind)
 Γ ; 𝒮 ⊦ (El 𝕥 ◁ 𝔗) ⇛ 𝔄 ≐ El 𝕥 ⇛ (𝔗 ⇛ 𝔄) qty
 
-Γ ; 𝒮 ⊦ 𝔄 qty ω
+Γ ; 𝒮 ⊦ 𝔄 qty
 ---------------- (arity)
 Γ ; 𝒮 ⊦ 𝔄ᵗ qdual
 
-Γ ; 𝒮 ⊦ 𝔄 qty ω
+Γ ; 𝒮 ⊦ 𝔄 qty
 ----------------------------------------- (end)
-Γ · 𝔄ᵗᴺ ; 𝒮[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ qty ω
+Γ · 𝔄ᵗᴺ ; 𝒮[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ qty
 
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ 𝒮 qctx
 ----------------------------------------------- (arity-univ)
 Γ ; 𝒮 ⊦ Uᵗ ≐ ε qdual      Γ ; 𝒮 ⊦ Uᵉ ≐ U qty
 
@@ -2601,15 +2540,15 @@ l′ l̄ distinct
 -------------------------------------------------------- (arity-el)
 Γ ; 𝒮 ⊦ (El 𝕥)ᵗ ≐ ε qdual      Γ ; 𝒮 ⊦ (El 𝕥)ᵉ ≐ El 𝕥 qty
 
-Γ ⊦ A type ω      Γ ▷ A ; 𝒮[↑] ⊦ 𝔄 qty ω
+Γ ⊦ A type      Γ ▷ A ; 𝒮[↑] ⊦ 𝔄 qty
 ------------------------------------------------------------------------------------------------------------ (arity-pi-ext)
 Γ ; 𝒮 ⊦ (A ⇛ 𝔄)ᵗ ≐ A ◁ 𝔄ᵗ qdual      (Γ ▷ A) · 𝔄ᵗᴺ ; 𝒮[↑(A ◁ 𝔄ᵗᴺ)] · 𝔄ᵗᵀ ⊦ (A ⇛ 𝔄)ᵉ ≐ 𝔄ᵉ qty
 
-Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔄 qty ω
+Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔄 qty
 ------------------------------------------------------------------------------------------------------------ (arity-pi-ind)
 Γ ; 𝒮 ⊦ (El 𝕥 ⇛ 𝔄)ᵗ ≐ El 𝕥 ◁ 𝔄ᵗ qdual      Γ · 𝔄ᵗᴺ ; (𝒮 ▷ El 𝕥)[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ (El 𝕥 ⇛ 𝔄)ᵉ ≐ 𝔄ᵉ qty
 
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ 𝒮 qctx
 ---------------- (isp-empty)
 Γ ; 𝒮 ⊦ · : ε
 
@@ -2639,12 +2578,11 @@ l′ l̄ distinct
 --------------------------------------------------------- (qtm-app-isp-ind)
 Γ ; 𝒮 ⊦ 𝕥 (𝕥′, ī) ≐ (𝕥 𝕥′) ī : U
 
-Γ ; 𝒮 ⊦ 𝔄 qty ℓ
-------------------------------- (refl-arity)   // domains at level ℓ: external
-Γ · ⟦𝒮⟧ ⊦ ⟦𝔄⟧ᵗ tel ℓ                           //   ones by qty-pi-ext, inductive
-                                               //   ones El of elements of ⟦U⟧ ≐ 𝕌ℓ
+Γ ⊦ 𝒮 ≼ ℓ      Γ ; 𝒮 ⊦ 𝔄 qty
+------------------------------- (refl-arity)
+Γ · ⟦𝒮⟧ ⊦ ⟦𝔄⟧ᵗ tel
 
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ 𝒮 qctx
 ------------------------ (refl-arity-univ)
 Γ · ⟦𝒮⟧ ⊦ ⟦U⟧ᵗ ≐ ε tel
 
@@ -2652,20 +2590,19 @@ l′ l̄ distinct
 --------------------------- (refl-arity-el)
 Γ · ⟦𝒮⟧ ⊦ ⟦El 𝕥⟧ᵗ ≐ ε tel
 
-Γ ⊦ A type ω      Γ ▷ A ; 𝒮[↑] ⊦ 𝔄 qty ω
+Γ ⊦ A type      Γ ▷ A ; 𝒮[↑] ⊦ 𝔄 qty
 ------------------------------------------ (refl-arity-pi-ext)
 Γ · ⟦𝒮⟧ ⊦ ⟦A ⇛ 𝔄⟧ᵗ ≐ A[↑⟦𝒮⟧] ◁ ⟦𝔄⟧ᵗ[ξ] tel
 
-Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔄 qty ω
+Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔄 qty
 -------------------------------------------- (refl-arity-pi-ind)
 Γ · ⟦𝒮⟧ ⊦ ⟦El 𝕥 ⇛ 𝔄⟧ᵗ ≐ El ⟦𝕥⟧ ◁ ⟦𝔄⟧ᵗ tel
 
-Γ ; 𝒮 ⊦ 𝔄 qty ℓ
+Γ ⊦ 𝒮 ≼ ℓ      Γ ; 𝒮 ⊦ 𝔄 qty
 ------------------------------- (refl-end)
-Γ · ⟦𝒮⟧ · ⟦𝔄⟧ᵗ ⊦ ⟦𝔄⟧ᵉ type ℓ + 1
+Γ · ⟦𝒮⟧ · ⟦𝔄⟧ᵗ ⊦ ⟦𝔄⟧ᵉ type
 
-Γ ⊦ 𝒮 qctx ℓ
-ℓ finite
+Γ ⊦ 𝒮 ≼ ℓ
 -------------------------- (refl-end-univ)
 Γ · ⟦𝒮⟧ ⊦ ⟦U⟧ᵉ ≐ 𝕌ℓ type
 
@@ -2673,11 +2610,11 @@ l′ l̄ distinct
 ------------------------------ (refl-end-el)
 Γ · ⟦𝒮⟧ ⊦ ⟦El 𝕥⟧ᵉ ≐ El ⟦𝕥⟧ type
 
-Γ ⊦ A type ω      Γ ▷ A ; 𝒮[↑] ⊦ 𝔄 qty ω
+Γ ⊦ A type      Γ ▷ A ; 𝒮[↑] ⊦ 𝔄 qty
 ---------------------------------------------------------------- (refl-end-pi-ext)
 (Γ · ⟦𝒮⟧ ▷ A[↑⟦𝒮⟧]) · ⟦𝔄⟧ᵗ[ξ] ⊦ ⟦A ⇛ 𝔄⟧ᵉ ≐ ⟦𝔄⟧ᵉ[ξ · ⟦𝔄⟧ᵗ] type
 
-Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔄 qty ω
+Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔄 qty
 -------------------------------------------------- (refl-end-pi-ind)
 (Γ · ⟦𝒮⟧ ▷ El ⟦𝕥⟧) · ⟦𝔄⟧ᵗ ⊦ ⟦El 𝕥 ⇛ 𝔄⟧ᵉ ≐ ⟦𝔄⟧ᵉ type
 
@@ -2706,7 +2643,7 @@ l′ l̄ distinct
 // ι(𝒮) is a spine is then a LEMMA by the outer rules, by induction
 // along 𝒮.
 
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ 𝒮 qctx
 ------------------------- (ini)
 Γ ⊦ ι(𝒮) ≐ ι_𝒮(𝒮) : ⟦𝒮⟧
 
@@ -2714,21 +2651,21 @@ l′ l̄ distinct
 ---------------------------------------- (ini-prefix)
 Γ ⊦ ι_𝒮(Φ) : ⟦Φ⟧
 
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ 𝒮 qctx
 ---------------------- (ini-empty)
 Γ ⊦ ι_𝒮(ε) ≐ · : ε
 
-Γ ; Φ ⊦ 𝔄 qty ω      Γ ⊦ Φ ▷ 𝔄 ⊑ᵢ 𝒮
+Γ ; Φ ⊦ 𝔄 qty      Γ ⊦ Φ ▷ 𝔄 ⊑ᵢ 𝒮
 Γ · 𝔄ᵗᴺ ; Φ[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ ≐ U qty
 ------------------------------------------------------------------------------------ (ini-sort)
 Γ ⊦ ι_𝒮(Φ ▷ 𝔄) ≐ ι_𝒮(Φ), λ ⟦𝔄⟧ᵗ[id, ι_𝒮(Φ)]. ⌜𝒮.i ☐(⟦𝔄⟧ᵗ[id, ι_𝒮(Φ)])⌝ : ⟦Φ⟧ ▷ ⟦𝔄⟧
 
-Γ ; Φ ⊦ 𝔄 qty ω      Γ ⊦ Φ ▷ 𝔄 ⊑ᵢ 𝒮
+Γ ; Φ ⊦ 𝔄 qty      Γ ⊦ Φ ▷ 𝔄 ⊑ᵢ 𝒮
 Γ · 𝔄ᵗᴺ ; Φ[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ ≐ El (⬡ⱼ ī) qty      // ⬡ⱼ a sort, by its type
 ------------------------------------------------------------------------------------ (ini-point)
 Γ ⊦ ι_𝒮(Φ ▷ 𝔄) ≐ ι_𝒮(Φ), λ ⟦𝔄⟧ᵗ[id, ι_𝒮(Φ)]. 𝒮.i ☐(⟦𝔄⟧ᵗ[id, ι_𝒮(Φ)]) : ⟦Φ⟧ ▷ ⟦𝔄⟧
 
-Γ ; Φ ⊦ 𝔄 qty ω      Γ ⊦ Φ ▷ 𝔄 ⊑ᵢ 𝒮
+Γ ; Φ ⊦ 𝔄 qty      Γ ⊦ Φ ▷ 𝔄 ⊑ᵢ 𝒮
 Γ · 𝔄ᵗᴺ ; Φ[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝕝 : El 𝕦
 Γ · 𝔄ᵗᴺ ; Φ[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝕣 : El 𝕦
 Γ · 𝔄ᵗᴺ ; Φ[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ ≐ El (𝕝 ≡ 𝕣) qty
@@ -2756,7 +2693,7 @@ l′ l̄ distinct
 //
 // A REFERENCE IS TRANSPARENT (qctx-ref-unfold): a named QIIT is the
 // QIIT written out with the same entries, two entries with the same
-// content give the same types, and an alias (Γ ⊦ x ≔ y[σ] qctx ℓ) is
+// content give the same types, and an alias (Γ ⊦ x ≔ y[σ] qctx) is
 // an abbreviation. Two references to ONE entry at the same instance
 // are the same signature without unfolding either — how the kernel
 // settles the common case, and no further law.
@@ -2780,11 +2717,11 @@ l′ l̄ distinct
 // and every other Nova former. The ToS is curried internally;
 // currying stops at the Nova boundary. Grafting acts through the
 // signature (𝒮[σ], Nova substitution), by the GRAFTING convention.
-Γ ⊦ 𝒮 qctx ℓ
+Γ ⊦ 𝒮 qctx
 Γ · (𝒮‖𝕤)ᵗᴺ ; 𝒮[↑(𝒮‖𝕤)ᵗᴺ] · (𝒮‖𝕤)ᵗᵀ ⊦ (𝒮‖𝕤)ᵉ ≐ U qty
 Γ ⊦ ē : ⟦𝒮‖𝕤⟧ᵗ[id, ι(𝒮)]
 ------------------------------------------------ (ty-qiit)
-Γ ⊦ 𝒮.𝕤 ē type ℓ
+Γ ⊦ 𝒮.𝕤 ē type
 
 ## Introduction
 
@@ -2793,7 +2730,7 @@ l′ l̄ distinct
 // operation of the theory, and nothing is lost: a partial application
 // is a λ away, λ (𝒮.𝕔 (…, ☐₀)).
 
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ 𝒮 qctx
 Γ ⊦ θ : ⟦𝒮‖𝕔⟧ᵗ[id, ι(𝒮)]
 Γ · (𝒮‖𝕔)ᵗᴺ ; 𝒮[↑(𝒮‖𝕔)ᵗᴺ] · (𝒮‖𝕔)ᵗᵀ ⊦ (𝒮‖𝕔)ᵉ ≐ El (⬡ⱼ ī) qty
 ------------------------------------------------------------- (el-qiit-intro)
@@ -2843,21 +2780,21 @@ l′ l̄ distinct
 // is NOT one into 𝕌₀ (THE TOWER), it is the target an induction into
 // a proposition names, where every coherence holds by el-prf-prop.
 
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ 𝒮 qctx
 ------------------- (targets-qctx)
 Γ ⊦ 𝒰̄ targets 𝒮
 
-Γ ; 𝒮 ⊦ 𝔄 qty ω
+Γ ; 𝒮 ⊦ 𝔄 qty
 ------------------- (targets-qty)
 Γ ; 𝒮 ⊦ 𝒰 targets 𝔄
 
-Γ ; 𝒮 ⊦ 𝔄 qty ω
+Γ ; 𝒮 ⊦ 𝔄 qty
 Γ · 𝔄ᵗᴺ ; 𝒮[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ ≐ U qty
-Γ ⊦ 𝒰 type ω
+Γ ⊦ 𝒰 type
 ---------------------------------------- (targets-qty-sort)
 Γ ; 𝒮 ⊦ 𝒰 targets 𝔄
 
-Γ ; 𝒮 ⊦ 𝔄 qty ω
+Γ ; 𝒮 ⊦ 𝔄 qty
 Γ · 𝔄ᵗᴺ ; 𝒮[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ ≐ El 𝕥 qty
 ------------------------------------------- (targets-qty-el)
 Γ ; 𝒮 ⊦ _ targets 𝔄
@@ -2886,9 +2823,9 @@ l′ l̄ distinct
 // the target is an index, the type of t (INDICES, conventions). It is
 // what lets a clause of _ᴰ or _ˢ be stated at both targets alike.
 
-Γ ⊦ 𝒰 type ω      Γ ⊦ t : 𝒰
+Γ ⊦ 𝒰 type      Γ ⊦ t : 𝒰
 --------------------------- (ty-dec) // definition
-Γ ⊦ Dec t type ω
+Γ ⊦ Dec t type
 
 Γ ⊦ t : 𝕌ℓ
 ---------------------- (ty-dec-univ) // clause
@@ -2902,9 +2839,9 @@ l′ l̄ distinct
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
 ----------------------------------------------------------------------- (disp-qctx)
-Γ · ⟦𝒮⟧ ⊦ ⟦Φ⟧ᴰ 𝒰̄ tel ω
+Γ · ⟦𝒮⟧ ⊦ ⟦Φ⟧ᴰ 𝒰̄ tel
 
-Γ ⊦ 𝒮 qctx ω
+Γ ⊦ 𝒮 qctx
 ---------------------------- (disp-qctx-empty)
 Γ · ⟦𝒮⟧ ⊦ ⟦ε⟧ᴰ · ≐ ε tel
 
@@ -2914,7 +2851,7 @@ l′ l̄ distinct
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
 -------------------------------------------------------------------------------------- (disp-zone)
-Γ · ⟦𝒮⟧ ⊦ ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ tel ω
+Γ · ⟦𝒮⟧ ⊦ ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ tel
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
 ----------------------------------------------------------------------- (disp-zone-refl)
@@ -2941,25 +2878,24 @@ l′ l̄ distinct
 υ ≐ (υ ∘ ↑², ☐₁) : Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′ ▷ El 𝕥⟧ᴰ 𝒰̄ ⇒ Γ · ⟦Φ′ ▷ El 𝕥⟧
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ⊦ A type ω
+Γ ⊦ A type
 --------------------------------------------------------------------------------------------------------------------------------------------- (disp-exchange)
 ξᴰ ≐ (ξ · (⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)[↑ · ⟦𝒮⟧]) ∘ ξ : Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ▷ A[↑⟦𝒮⟧ ∘ ↑(⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)] ⇒ (Γ ▷ A) · ⟦𝒮[↑]⟧ · ⟦Φ[↑] ⊑ Φ′[↑]⟧ᴰ 𝒰̄
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ⊦ A type ω
+Γ ⊦ A type
 --------------------------------------------------------------------------------------------------------------------------------------------- (disp-exchange-inv)
 ξᴰ⁻¹ ≐ ξ⁻¹ ∘ (ξ⁻¹ · (⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)[↑]) : (Γ ▷ A) · ⟦𝒮[↑]⟧ · ⟦Φ[↑] ⊑ Φ′[↑]⟧ᴰ 𝒰̄ ⇒ Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ▷ A[↑⟦𝒮⟧ ∘ ↑(⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)]
 
 ### Displayed types and terms
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ; Φ′ ⊦ 𝔄 qty ω      Γ ; Φ′ ⊦ 𝒰 targets 𝔄      Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦𝔄⟧[υ]
+Γ ; Φ′ ⊦ 𝔄 qty      Γ ; Φ′ ⊦ 𝒰 targets 𝔄      Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦𝔄⟧[υ]
 ---------------------------------------------------------------------------------------- (disp-qty)
-Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦𝔄⟧ᴰ 𝒰 t type ω
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦𝔄⟧ᴰ 𝒰 t type
 
-Γ ⊦ 𝒮 qctx ℓ      Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ⊦ 𝒰 type ω      Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : 𝕌ℓ
-ℓ finite
+Γ ⊦ 𝒮 ≼ ℓ      Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ 𝒰 type      Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : 𝕌ℓ
 ----------------------------------------------------------------- (disp-qty-univ)
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦U⟧ᴰ 𝒰 t ≐ El t → 𝒰 type
 
@@ -2969,14 +2905,14 @@ l′ l̄ distinct
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦El 𝕥⟧ᴰ _ t ≐ Dec (⟦𝕥⟧ᴰ 𝒰̄ t) type
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ⊦ A type ω      Γ ▷ A ; Φ′[↑] ⊦ 𝔄 qty ω      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄
+Γ ⊦ A type      Γ ▷ A ; Φ′[↑] ⊦ 𝔄 qty      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦A ⇛ 𝔄⟧[υ]
 ------------------------------------------------------------------------------------- (disp-qty-pi-ext)
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦
   ⟦A ⇛ 𝔄⟧ᴰ 𝒰 t ≐ A[↑⟦𝒮⟧ ∘ ↑(⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)] → (⟦𝔄⟧ᴰ 𝒰 ((t[↑] ☐₀)[ξᴰ⁻¹]))[ξᴰ] type
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ; Φ′ ⊦ 𝕥 : U      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝔄 qty ω      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝒰 targets 𝔄
+Γ ; Φ′ ⊦ 𝕥 : U      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝔄 qty      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝒰 targets 𝔄
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦El 𝕥 ⇛ 𝔄⟧[υ]
 ------------------------------------------------------------------------------------- (disp-qty-pi-ind)
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦
@@ -3020,7 +2956,7 @@ l′ l̄ distinct
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦𝕥 𝕥′⟧ᴰ 𝒰̄ ≐ ⟦𝕥⟧ᴰ 𝒰̄ ⟦𝕥′⟧[υ] (⟦𝕥′⟧ᴰ 𝒰̄) : ⟦𝔄[𝕚𝕕, 𝕥′]⟧ᴰ 𝒰 ⟦𝕥 𝕥′⟧[υ]
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ⊦ A type ω      Γ ▷ A ; Φ′[↑] ⊦ 𝕥 : 𝔄      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄
+Γ ⊦ A type      Γ ▷ A ; Φ′[↑] ⊦ 𝕥 : 𝔄      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄
 ----------------------------------------------------------------------------------------- (disp-qtm-lam-ext)
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦λ 𝕥⟧ᴰ 𝒰̄ ≐ λ (⟦𝕥⟧ᴰ 𝒰̄)[ξᴰ] : ⟦A ⇛ 𝔄⟧ᴰ 𝒰 ⟦λ 𝕥⟧[υ]
 
@@ -3032,14 +2968,14 @@ l′ l̄ distinct
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
 Γ ; Φ′ ⊦ 𝔗 qdual
 --------------------------------------- (disp-qdual)
-Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦𝔗⟧ᴰ 𝒰̄ tel ω
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦𝔗⟧ᴰ 𝒰̄ tel
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
 --------------------------------------------- (disp-qdual-empty)
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦ε⟧ᴰ 𝒰̄ ≐ ε tel
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ⊦ A type ω      Γ ▷ A ; Φ′[↑] ⊦ 𝔗 qdual
+Γ ⊦ A type      Γ ▷ A ; Φ′[↑] ⊦ 𝔗 qdual
 ------------------------------------------------------------------------------------------------------------------ (disp-qdual-ext)
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦A ◁ 𝔗⟧ᴰ 𝒰̄ ≐ A[↑⟦𝒮⟧ ∘ ↑(⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)] ◁ (⟦𝔗⟧ᴰ 𝒰̄)[ξᴰ] tel
 
@@ -3057,7 +2993,7 @@ l′ l̄ distinct
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
 ----------------------------------------------------------------------- (sec-qctx)
-Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ ⊦ ⟦Φ⟧ˢ tel ω
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ ⊦ ⟦Φ⟧ˢ tel
 
 Γ ⊦ 𝒰̄ targets 𝒮
 ------------------------------------------------------ (sec-qctx-empty)
@@ -3069,7 +3005,7 @@ l′ l̄ distinct
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
 -------------------------------------------------------------------------------------- (sec-zone)
-Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ ⊦ ⟦Φ ⊑ Φ′⟧ˢ tel ω
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ ⊦ ⟦Φ ⊑ Φ′⟧ˢ tel
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
 ----------------------------------------------------------------------- (sec-zone-refl)
@@ -3094,24 +3030,23 @@ l′ l̄ distinct
 υᴰ ≐ (υᴰ ∘ ↑, ☐₀, ⟦𝕥⟧ˢ[↑] ☐₀) : Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′ ▷ El 𝕥⟧ˢ ⇒ Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′ ▷ El 𝕥⟧ᴰ 𝒰̄
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ⊦ A type ω
+Γ ⊦ A type
 -------------------------------------------------------------------------------------- (sec-exchange)
 ξˢ ≐ (ξᴰ · (⟦Φ ⊑ Φ′⟧ˢ)[↑ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄]) ∘ ξ : Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ▷ A[↑⟦𝒮⟧ ∘ ↑(⟦𝒮⟧ᴰ 𝒰̄) ∘ ↑(⟦Φ ⊑ Φ′⟧ˢ)] ⇒ (Γ ▷ A) · ⟦𝒮[↑]⟧ · ⟦𝒮[↑]⟧ᴰ 𝒰̄ · ⟦Φ[↑] ⊑ Φ′[↑]⟧ˢ
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ⊦ A type ω
+Γ ⊦ A type
 -------------------------------------------------------------------------------------- (sec-exchange-inv)
 ξˢ⁻¹ ≐ ξ⁻¹ ∘ (ξᴰ⁻¹ · (⟦Φ ⊑ Φ′⟧ˢ)[↑]) : (Γ ▷ A) · ⟦𝒮[↑]⟧ · ⟦𝒮[↑]⟧ᴰ 𝒰̄ · ⟦Φ[↑] ⊑ Φ′[↑]⟧ˢ ⇒ Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ▷ A[↑⟦𝒮⟧ ∘ ↑(⟦𝒮⟧ᴰ 𝒰̄) ∘ ↑(⟦Φ ⊑ Φ′⟧ˢ)]
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ; Φ′ ⊦ 𝔄 qty ω      Γ ; Φ′ ⊦ 𝒰 targets 𝔄
+Γ ; Φ′ ⊦ 𝔄 qty      Γ ; Φ′ ⊦ 𝒰 targets 𝔄
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦𝔄⟧[υ]      Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ d : (⟦𝔄⟧ᴰ 𝒰 t)[υᴰ]
 -------------------------------------------------------------------------------------- (sec-qty)
-Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦𝔄⟧ˢ t[υᴰ] d type ω
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦𝔄⟧ˢ t[υᴰ] d type
 
-Γ ⊦ 𝒮 qctx ℓ      Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ⊦ 𝒰 type ω      Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : 𝕌ℓ      Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ d : El t[υᴰ] → 𝒰
-ℓ finite
+Γ ⊦ 𝒮 ≼ ℓ      Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ 𝒰 type      Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : 𝕌ℓ      Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ d : El t[υᴰ] → 𝒰
 -------------------------------------------------------------------------------------- (sec-qty-univ)
 Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦U⟧ˢ t[υᴰ] d ≐ El t[υᴰ] → Dec (d[↑] ☐₀) type
 
@@ -3121,14 +3056,14 @@ l′ l̄ distinct
 Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦El 𝕥⟧ˢ t[υᴰ] d ≐ Prf (⟦𝕥⟧ˢ t[υᴰ] ≡ d ∈ Dec (⟦𝕥⟧ᴰ 𝒰̄ t)[υᴰ]) type
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ⊦ A type ω      Γ ▷ A ; Φ′[↑] ⊦ 𝔄 qty ω      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄
+Γ ⊦ A type      Γ ▷ A ; Φ′[↑] ⊦ 𝔄 qty      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦A ⇛ 𝔄⟧[υ]      Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ d : (⟦A ⇛ 𝔄⟧ᴰ 𝒰 t)[υᴰ]
 -------------------------------------------------------------------------------------- (sec-qty-pi-ext)
 Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦
   ⟦A ⇛ 𝔄⟧ˢ t[υᴰ] d ≐ A[↑⟦𝒮⟧ ∘ ↑(⟦𝒮⟧ᴰ 𝒰̄) ∘ ↑(⟦Φ ⊑ Φ′⟧ˢ)] → (⟦𝔄⟧ˢ ((t[↑] ☐₀)[ξᴰ⁻¹])[υᴰ] ((d[↑] ☐₀)[ξˢ⁻¹]))[ξˢ] type
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ; Φ′ ⊦ 𝕥 : U      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝔄 qty ω      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝒰 targets 𝔄
+Γ ; Φ′ ⊦ 𝕥 : U      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝔄 qty      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝒰 targets 𝔄
 Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦El 𝕥 ⇛ 𝔄⟧[υ]      Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ d : (⟦El 𝕥 ⇛ 𝔄⟧ᴰ 𝒰 t)[υᴰ]
 -------------------------------------------------------------------------------------- (sec-qty-pi-ind)
 Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦
@@ -3173,7 +3108,7 @@ l′ l̄ distinct
 Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦𝕥 𝕥′⟧ˢ ≐ ⟦𝕥⟧ˢ ⟦𝕥′⟧[υ][υᴰ] : ⟦𝔄[𝕚𝕕, 𝕥′]⟧ˢ ⟦𝕥 𝕥′⟧[υ][υᴰ] (⟦𝕥 𝕥′⟧ᴰ 𝒰̄)[υᴰ]
 
 Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
-Γ ⊦ A type ω      Γ ▷ A ; Φ′[↑] ⊦ 𝕥 : 𝔄      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄
+Γ ⊦ A type      Γ ▷ A ; Φ′[↑] ⊦ 𝕥 : 𝔄      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄
 -------------------------------------------------------------------------------------- (sec-qtm-lam-ext)
 Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦λ 𝕥⟧ˢ ≐ λ ⟦𝕥⟧ˢ[ξˢ] : ⟦A ⇛ 𝔄⟧ˢ ⟦λ 𝕥⟧[υ][υᴰ] (⟦λ 𝕥⟧ᴰ 𝒰̄)[υᴰ]
 
@@ -3199,7 +3134,7 @@ l′ l̄ distinct
 // (disp-lookup, sec-lookup: lemmas, el-var at the slot); the
 // eliminator is the spine of its slots (sp-eta).
 
-Γ ⊦ 𝒮 qctx ω      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ d̄ : (⟦𝒮⟧ᴰ 𝒰̄)[id, ι(𝒮)]
+Γ ⊦ 𝒮 qctx      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ d̄ : (⟦𝒮⟧ᴰ 𝒰̄)[id, ι(𝒮)]
 ---------------------------------------------------------------------------------------- (el-qiit-elim)
 Γ ⊦ 𝒮-elim d̄ : ⟦𝒮⟧ˢ[id, ι(𝒮), d̄]
 
@@ -3254,10 +3189,9 @@ l′ l̄ distinct
 //     equality is structural (IDENTITY above), these are genuine
 //     equalities, not just encodings: ℕ and (/) are kept for
 //     convenience but are DERIVABLE, each a one-line signature.
-//     (The levels agree — ℕ's signature embeds no Nova types at all,
-//     so it is at level 0, and a quotient's, A type ℓ with R : Ω, is
-//     at A's level — so ty-nat/ty-quot at every level are
-//     subsumed too.)
+//     (The bounds agree — ℕ's signature embeds no Nova types at all,
+//     so it is bounded by 0, and a quotient's, A bounded by ℓ with
+//     R : Ω, by ℓ — so lvl-nat and lvl-quot are subsumed too.)
 //   * RELAXATION. Strict positivity is GRAMMATICAL — Π domains are
 //     only Nova types (sort-free: the Nova zone has no inductive
 //     variables) or El-codes; U and Π-types never occur left of a ⇛.
@@ -3341,59 +3275,58 @@ l′ l̄ distinct
                              //   (binds a NOVA variable)
 
 Γ ctx
-ℓ lvl
 --------------- (poly-hole)
-Γ ⊦ 𝕏 poly ℓ
+Γ ⊦ 𝕏 poly
 
-Γ ⊦ a type ℓ
+Γ ⊦ a type
 ---------------- (poly-const)
-Γ ⊦ K a poly ℓ
+Γ ⊦ K a poly
 
-Γ ⊦ 𝔽 poly ℓ      Γ ⊦ 𝔾 poly ℓ
+Γ ⊦ 𝔽 poly      Γ ⊦ 𝔾 poly
 ---------------------------- (poly-prod)
-Γ ⊦ 𝔽 × 𝔾 poly ℓ
+Γ ⊦ 𝔽 × 𝔾 poly
 
-Γ ⊦ 𝔽 poly ℓ      Γ ⊦ 𝔾 poly ℓ
+Γ ⊦ 𝔽 poly      Γ ⊦ 𝔾 poly
 ---------------------------- (poly-sum)
-Γ ⊦ 𝔽 ⊎ 𝔾 poly ℓ
+Γ ⊦ 𝔽 ⊎ 𝔾 poly
 
-Γ ⊦ a type ℓ      Γ ▷ a ⊦ 𝔽 poly ℓ
+Γ ▷ a ⊦ 𝔽 poly
 ---------------------------------- (poly-sigma)
-Γ ⊦ a × 𝔽 poly ℓ
+Γ ⊦ a × 𝔽 poly
 
-Γ ⊦ a type ℓ      Γ ▷ a ⊦ 𝔽 poly ℓ
+Γ ▷ a ⊦ 𝔽 poly
 ---------------------------------- (poly-pi)
-Γ ⊦ a → 𝔽 poly ℓ
+Γ ⊦ a → 𝔽 poly
 
-// REFLECTION ⌊𝔽⌋(c): the type with the hole filled by Γ ⊦ c type ℓ —
+// REFLECTION ⌊𝔽⌋(c): the type with the hole filled by Γ ⊦ c type —
 // DEFINED by recursion on 𝔽, ty-poly its form and ty-poly-* its
 // clauses.
 
-Γ ⊦ 𝔽 poly ℓ      Γ ⊦ c type ℓ
+Γ ⊦ 𝔽 poly      Γ ⊦ c type
 --------------------------------------- (ty-poly) // definition
-Γ ⊦ ⌊𝔽⌋(c) type ℓ
+Γ ⊦ ⌊𝔽⌋(c) type
 
-Γ ⊦ c type ω
+Γ ⊦ c type
 ----------------------- (ty-poly-hole)
 Γ ⊦ ⌊𝕏⌋(c) ≐ c type
 
-Γ ⊦ a type ω      Γ ⊦ c type ω
+Γ ⊦ a type      Γ ⊦ c type
 --------------------------- (ty-poly-const)
 Γ ⊦ ⌊K a⌋(c) ≐ a type
 
-Γ ⊦ 𝔽 × 𝔾 poly ω      Γ ⊦ c type ω
+Γ ⊦ 𝔽 × 𝔾 poly      Γ ⊦ c type
 ------------------------------------------------ (ty-poly-prod)   // ty-sigma, non-dependent
 Γ ⊦ ⌊𝔽 × 𝔾⌋(c) ≐ ⌊𝔽⌋(c) × ⌊𝔾⌋(c)[↑] type
 
-Γ ⊦ 𝔽 ⊎ 𝔾 poly ω      Γ ⊦ c type ω
+Γ ⊦ 𝔽 ⊎ 𝔾 poly      Γ ⊦ c type
 ------------------------------------------------ (ty-poly-sum)
 Γ ⊦ ⌊𝔽 ⊎ 𝔾⌋(c) ≐ ⌊𝔽⌋(c) ⊎ ⌊𝔾⌋(c) type
 
-Γ ⊦ a × 𝔽 poly ω      Γ ⊦ c type ω
+Γ ⊦ a × 𝔽 poly      Γ ⊦ c type
 ------------------------------------------------ (ty-poly-sigma)
 Γ ⊦ ⌊a × 𝔽⌋(c) ≐ a × ⌊𝔽⌋(c[↑]) type
 
-Γ ⊦ a → 𝔽 poly ω      Γ ⊦ c type ω
+Γ ⊦ a → 𝔽 poly      Γ ⊦ c type
 ------------------------------------------------ (ty-poly-pi)
 Γ ⊦ ⌊a → 𝔽⌋(c) ≐ a → ⌊𝔽⌋(c[↑]) type
 
@@ -3403,7 +3336,7 @@ l′ l̄ distinct
 // maps, pointwise — are LEMMAS per polynomial (β, η and ⊎-eta per
 // former).
 
-Γ ⊦ 𝔽 poly ω      Γ ⊦ c₀ type ω      Γ ⊦ c₁ type ω      Γ ⊦ g : c₀ → c₁[↑]
+Γ ⊦ 𝔽 poly      Γ ⊦ c₀ type      Γ ⊦ c₁ type      Γ ⊦ g : c₀ → c₁[↑]
 ---------------------------------------------------------------------- (el-map) // definition
 Γ ⊦ map_𝔽 g : ⌊𝔽⌋(c₀) → ⌊𝔽⌋(c₁)[↑]
 
@@ -3443,9 +3376,9 @@ l′ l̄ distinct
 
 ## Formation
 
-Γ ⊦ 𝔽 poly ℓ
+Γ ⊦ 𝔽 poly
 ----------------- (ty-nu)
-Γ ⊦ ν 𝔽 type ℓ
+Γ ⊦ ν 𝔽 type
 
 Γ ⊦ ν 𝔽₀ ≐ ν 𝔽₁ type
 ---------------------- (ty-nu-inj)
@@ -3459,7 +3392,7 @@ l′ l̄ distinct
 
 ## Introduction
 
-Γ ⊦ 𝔽 poly ω      Γ ⊦ a type ω
+Γ ⊦ 𝔽 poly      Γ ⊦ a type
 Γ ▷ a ⊦ f : ⌊𝔽⌋(a)[↑]
 Γ ⊦ t : a
 ---------------------------- (el-nu-i)   // the carrier a: ANY type
@@ -3467,7 +3400,7 @@ l′ l̄ distinct
 
 ## Computation
 
-Γ ⊦ 𝔽 poly ω      Γ ⊦ a type ω
+Γ ⊦ 𝔽 poly      Γ ⊦ a type
 Γ ▷ a ⊦ f : ⌊𝔽⌋(a)[↑]
 Γ ⊦ x : a
 --------------------------------------------------------------------- (el-nu-beta)
@@ -3478,7 +3411,7 @@ l′ l̄ distinct
 // (η) — the coinduction principle, el-quot-eta's shape:
 // any candidate commuting with the observation IS the corecursor.
 
-Γ ⊦ 𝔽 poly ω      Γ ⊦ a type ω
+Γ ⊦ 𝔽 poly      Γ ⊦ a type
 Γ ▷ a ⊦ f : ⌊𝔽⌋(a)[↑]
 Γ ▷ a ⊦ h : (ν 𝔽)[↑]
 Γ ▷ a ⊦ out h ≐ (map_𝔽 (λ h))[↑] f : ⌊𝔽⌋(ν 𝔽)[↑]
@@ -3505,7 +3438,7 @@ l′ l̄ distinct
 // equation of the first, where their types agree by el-reflect — no
 // transport, the same extensional degeneration as the QIIT ᴰ-clauses.
 
-Γ ⊦ 𝔽 poly ω      Γ ⊦ c type ω      Γ ▷ c ▷ c[↑] ⊦ R : Ω
+Γ ⊦ 𝔽 poly      Γ ⊦ c type      Γ ▷ c ▷ c[↑] ⊦ R : Ω
 ------------------------------------------------------------------ (el-relator) // definition
 Γ ⊦ lift_𝔽(R) : ⌊𝔽⌋(c) → ⌊𝔽⌋(c)[↑] → Ω
 
@@ -3533,7 +3466,7 @@ l′ l̄ distinct
 ------------------------------------------------------------------------------------------------- (el-relator-pi)
 Γ ⊦ lift_{a → 𝔽}(R) u v ≐ ∥a → Prf (lift_𝔽(R[↑ ▷ c ▷ c[↑]]) (u[↑] ☐₀) (v[↑] ☐₀))∥ : Ω
 
-Γ ⊦ 𝔽 poly ω
+Γ ⊦ 𝔽 poly
 Γ ▷ ν 𝔽 ▷ (ν 𝔽)[↑] ⊦ R : Ω
 Γ ⊦ p : Prf R[id, t₀, t₁]
 Γ ▷ ν 𝔽 ▷ (ν 𝔽)[↑] ▷ Prf R ⊦ q : Prf (lift_𝔽(R)[↑ ∘ ↑ ∘ ↑] (out ☐₂) (out ☐₁))
@@ -3557,9 +3490,9 @@ l′ l̄ distinct
 // Grafting a polynomial, with the GRAFTING convention's clauses (the
 // hole is inert); ⌊−⌋, map and lift commute with it, by induction on 𝔽.
 
-Γ ⊦ 𝔽 poly ℓ      σ : Θ ⇒ Γ
+Γ ⊦ 𝔽 poly      σ : Θ ⇒ Γ
 -------------------------- (poly-sub) // definition
-Θ ⊦ 𝔽[σ] poly ℓ
+Θ ⊦ 𝔽[σ] poly
 
 ## Notes
 
@@ -3603,3 +3536,170 @@ l′ l̄ distinct
 //   ⊎-elim; constructors (cons, and Cotree's leaf/node) are in
 //   instances. Surface codata declarations elaborate to
 //   ν-polynomials — the elaborator's business.
+
+# Bounds
+
+// Γ ⊦ A ≼ ℓ: the level ℓ BOUNDS the type A. A PROPERTY of the type
+// (PROPERTIES, conventions), generated by the clauses below — lvl-lift
+// and one clause per former — and likewise of a telescope, a signature,
+// a qiit-type and a polynomial: ℓ bounds every type in it. The bound
+// is what a universe asks of the types it codes (univ-i) and what a
+// QIIT signature is read at (THE LEVEL OF A READING); nothing else in
+// the theory consults it.
+//  * EVERY TYPE HAS A BOUND, by induction on how it is generated: there
+//    is a clause at every former. So does every telescope, signature
+//    and polynomial, being finite.
+//  * A bound is of the OBJECT: types that are the same have the same
+//    bounds, however they were formed. In particular a signature
+//    reference x[σ] has the bounds of the signature it unfolds to
+//    (qctx-ref-unfold), and needs no clause.
+//  * NOTHING IS READ BACK: no clause concludes a bound of A from a
+//    bound of A → B.
+
+Γ ⊦ A ≼ ℓ      ℓ ≤ ℓ′
+--------------------- (lvl-lift) // cumulativity: the bound is monotone
+Γ ⊦ A ≼ ℓ′
+
+## Types
+
+Γ ctx
+--------------- (lvl-univ) // one level up, never at its own (Girard)
+Γ ⊦ 𝕌ℓ ≼ ℓ + 1
+
+Γ ⊦ a : 𝕌ℓ
+------------- (lvl-el)
+Γ ⊦ El a ≼ ℓ
+
+Γ ctx
+---------- (lvl-prop) // and NOT 0: no ⌜Ω⌝ : 𝕌₀ (THE TOWER)
+Γ ⊦ Ω ≼ 1
+
+Γ ⊦ p : Ω
+-------------- (lvl-prf) // the bottom of the tower
+Γ ⊦ Prf p ≼ 0
+
+Γ ctx
+---------- (lvl-zero)
+Γ ⊦ 𝟘 ≼ 0
+
+Γ ctx
+---------- (lvl-one)
+Γ ⊦ 𝟙 ≼ 0
+
+Γ ctx
+---------- (lvl-nat)
+Γ ⊦ ℕ ≼ 0
+
+Γ ⊦ A ≼ ℓ      Γ ▷ A ⊦ B ≼ ℓ
+---------------------------- (lvl-pi)
+Γ ⊦ A → B ≼ ℓ
+
+Γ ⊦ A ≼ ℓ      Γ ▷ A ⊦ B ≼ ℓ
+---------------------------- (lvl-sigma)
+Γ ⊦ A × B ≼ ℓ
+
+Γ ⊦ A ≼ ℓ      Γ ⊦ B ≼ ℓ
+------------------------ (lvl-sum)
+Γ ⊦ A ⊎ B ≼ ℓ
+
+Γ ⊦ A ≼ ℓ      Γ ▷ A ▷ A[↑] ⊦ R : Ω
+----------------------------------- (lvl-quot) // the relation slot is Ω: a quotient
+Γ ⊦ A / R ≼ ℓ                                  //   is bounded as its carrier is
+
+Γ ⊦ Rec l̄ Δ type      Γ ⊦ Δ ≼ ℓ
+-------------------------------- (lvl-rec)
+Γ ⊦ Rec l̄ Δ ≼ ℓ
+
+Γ ⊦ 𝒮.𝕤 ē type      Γ ⊦ 𝒮 ≼ ℓ
+------------------------------ (lvl-qiit)
+Γ ⊦ 𝒮.𝕤 ē ≼ ℓ
+
+Γ ⊦ 𝔽 ≼ ℓ
+------------ (lvl-nu)
+Γ ⊦ ν 𝔽 ≼ ℓ
+
+## Telescopes
+
+Γ ctx
+---------- (lvl-tel-empty)
+Γ ⊦ ε ≼ ℓ
+
+Γ ⊦ A ≼ ℓ      Γ ▷ A ⊦ Δ ≼ ℓ
+---------------------------- (lvl-tel-ext)
+Γ ⊦ A ◁ Δ ≼ ℓ
+
+## Signatures
+
+// A signature is bounded when its qiit-types are, and a qiit-type when
+// its external domains are: lvl-qty-pi-ext is the one clause that
+// meets a Nova type (Levels, in the QIIT section).
+
+Γ ctx
+---------- (lvl-qctx-empty)
+Γ ⊦ ε ≼ ℓ
+
+Γ ⊦ Φ ≼ ℓ      Γ ; Φ ⊦ 𝔄 ≼ ℓ
+---------------------------- (lvl-qctx-ext)
+Γ ⊦ Φ ▷ 𝔄 ≼ ℓ
+
+Γ ⊦ Φ qctx
+-------------- (lvl-qty-univ)
+Γ ; Φ ⊦ U ≼ ℓ
+
+Γ ; Φ ⊦ 𝕥 : U
+----------------- (lvl-qty-el)
+Γ ; Φ ⊦ El 𝕥 ≼ ℓ
+
+Γ ⊦ A ≼ ℓ      Γ ▷ A ; Φ[↑] ⊦ 𝔄 ≼ ℓ
+----------------------------------- (lvl-qty-pi-ext)
+Γ ; Φ ⊦ A ⇛ 𝔄 ≼ ℓ
+
+Γ ; Φ ▷ El 𝕥 ⊦ 𝔄 ≼ ℓ
+---------------------- (lvl-qty-pi-ind)
+Γ ; Φ ⊦ El 𝕥 ⇛ 𝔄 ≼ ℓ
+
+## Polynomials
+
+Γ ctx
+---------- (lvl-poly-hole)
+Γ ⊦ 𝕏 ≼ ℓ
+
+Γ ⊦ a ≼ ℓ
+------------ (lvl-poly-const)
+Γ ⊦ K a ≼ ℓ
+
+Γ ⊦ 𝔽 ≼ ℓ      Γ ⊦ 𝔾 ≼ ℓ
+------------------------ (lvl-poly-prod)
+Γ ⊦ 𝔽 × 𝔾 ≼ ℓ
+
+Γ ⊦ 𝔽 ≼ ℓ      Γ ⊦ 𝔾 ≼ ℓ
+------------------------ (lvl-poly-sum)
+Γ ⊦ 𝔽 ⊎ 𝔾 ≼ ℓ
+
+Γ ⊦ a ≼ ℓ      Γ ▷ a ⊦ 𝔽 ≼ ℓ
+---------------------------- (lvl-poly-sigma)
+Γ ⊦ a × 𝔽 ≼ ℓ
+
+Γ ⊦ a ≼ ℓ      Γ ▷ a ⊦ 𝔽 ≼ ℓ
+---------------------------- (lvl-poly-pi)
+Γ ⊦ a → 𝔽 ≼ ℓ
+
+## Defined notions
+
+// The bound of a DEFINED notion follows from the clauses, by the
+// recursion that defines it. Grafting moves no bound — every clause
+// above commutes with it — and likewise for Δ[σ], 𝒮[σ], 𝔄[σ], 𝔄[ς] and
+// 𝔽[σ]. A reading at ℓ: ⟦Φ⟧, ⟦𝔄⟧ and ⟦𝔄⟧ᵉ are bounded by ℓ + 1 (a sort
+// entry is 𝕌ℓ-valued) and ⟦𝔄⟧ᵗ by ℓ, where ℓ bounds what is read.
+
+Γ ⊦ A ≼ ℓ      σ : Θ ⇒ Γ
+------------------------ (lvl-sub) // LEMMA, by induction on the clauses
+Θ ⊦ A[σ] ≼ ℓ
+
+Γ ⊦ Δ ≼ ℓ      Γ · Δ ⊦ B ≼ ℓ
+---------------------------- (lvl-tel-pi) // LEMMA, by induction on Δ: lvl-pi
+Γ ⊦ Δ → B ≼ ℓ
+
+Γ ⊦ 𝔽 ≼ ℓ      Γ ⊦ c ≼ ℓ
+------------------------ (lvl-poly-refl) // LEMMA, by induction on 𝔽
+Γ ⊦ ⌊𝔽⌋(c) ≼ ℓ
