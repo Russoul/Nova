@@ -1,0 +1,195 @@
+
+// ===================================
+// ============ Syntax ===============
+// ===================================
+
+// Signature
+Σ ::= ε | Δ → Σ | Σ × Σ |
+    | Δ Σ  // A function from Δ to Σ
+    | I Σ  //
+
+// Signature item
+I ::= assume T
+    | let t : T
+    | module Σ
+
+// Path
+Π ::= ε | Π Δ | Π I
+
+ρ ::= x | ρ.y | ρ[σ]
+
+// ===================================
+// ========= Judgement forms =========
+// ===================================
+
+// everything is natural in Γ
+
+Π path
+
+π : Π₀ ⇒ Π₁
+
+Π path
+---------
+Π ⊦ Γ ctx
+
+Π path
+------------
+Π ⊦ I item
+
+Π path
+-----------
+Π ⊦ Σ sig
+
+Π ⊦ I item
+----------
+Π ⊦ ρ : I
+
+Π ⊦ Σ sig
+----------
+Π ⊦ ρ : Σ
+
+Π ⊦ Γ sig
+---------
+Π ⊦ ρ : Γ
+
+// ===================================
+// =========== Derivations ===========
+// ===================================
+
+ε path
+
+Π ⊦ Γ ctx
+---------
+Π Γ path
+
+Π ⊦ I item
+x ∉ Π
+------------
+Π (x I) path
+
+Π ⊦ T type
+-------------------
+Π ⊦ (assume T) item
+
+Π ⊦ t : T
+--------------------
+Π ⊦ (let t : T) item
+
+Π ⊦ Σ sig
+-------------------
+Π ⊦ (module Σ) item
+
+Π ⊦ ε sig
+
+Π ⊦ Γ ctx
+Π Γ ⊦ Σ item
+------------
+Π ⊦ Γ Σ sig
+
+Π ⊦ I item
+Π (x I) ⊦ Σ sig
+---------------
+Π ⊦ (x I) Σ sig
+
+Π path
+---------
+· : Π ⇒ ε
+
+π : Π₀ ⇒ Π₁
+Π₁ ⊦ Γ ctx
+Π₀ ⊦ ē : Γ⟨π⟩
+----------------
+π, ē : Π₀ ⇒ Π₁ Γ
+
+π : Π₀ ⇒ Π₁
+Π₁ ⊦ I item
+Π₀ ⊦ ρ ∷ I⟨π⟩
+x ∉ Π₁
+----------------------------
+π, ρ / x : Π₀ ⇒ Π₁ (x I)
+
+Π₁ ⊦ Γ ctx
+π : Π₀ ⇒ Π₁
+----------- // by meta-level induction
+Π₀ ⊦ Γ⟨π⟩ ctx
+     ε⟨π⟩ ≜ ε
+     (Γ ▷ A)⟨π⟩ ≜ Γ⟨π⟩ ▷ A⟨π⟩
+
+Π₁ ⊦ A type
+π : Π₀ ⇒ Π₁
+-------------- // by meta-level induction
+Π₀ ⊦ A⟨π⟩ type
+
+Π₁ ⊦ t : A
+π : Π₀ ⇒ Π₁
+---------------- // by meta-level induction
+Π₀ ⊦ t⟨π⟩ : A⟨π⟩
+
+Π₁ ⊦ I item
+π : Π₀ ⇒ Π₁
+--------------- // by meta-level induction
+Π₀  ⊦ I⟨π⟩ item
+      (assume T)⟨π⟩ ≜ assume T⟨π⟩
+      (let t : T)⟨π⟩ ≜ (let t⟨π⟩ : T⟨π⟩)
+      (module Σ)⟨π⟩ ≜ module Σ⟨π⟩
+
+Π₁ ⊦ Σ sig
+π : Π₀ ⇒ Π₁
+------------------- // by meta-level induction
+Π₀  ⊦ Σ⟨π⟩ sig
+      ε⟨π⟩ ≜ ε
+      ((x I) Σ)⟨π⟩ ≜ (x I⟨π⟩) Σ⟨π ∘ ↑, x / x⟩
+      (Γ Σ)⟨π⟩ ≜ Γ⟨π⟩ Σ⟨π ∘ ↑, γ / γ⟩
+
+Π₁ ⊦ ρ ∷ I
+π : Π₀ ⇒ Π₁
+------------------------------------ // by meta-level induction; a morphism acts at the
+Π₀ ⊦ ρ⟨π⟩ ∷ I⟨π⟩
+    x⟨π₀, ρ / x, π₁⟩ ≜ ρ
+    (ρ.y)⟨π⟩ ≜ ρ⟨π⟩.y
+    (ρ[σ])⟨π⟩ ≜ ρ⟨π⟩[σ⟨π⟩]
+// TODO: the commutation of ⟨π⟩ with the projection substitution,
+//   I⟨ρ.x̄/x̄⟩⟨π⟩ ≐ I⟨π⟩⟨ρ⟨π⟩.x̄/x̄⟩
+
+// ---------- the lookup judgement ----------
+
+-------------------------- (look-name)
+Π (Γ ∪ I) ⊦ ♢ : (Γ ∪ I)⟨↑⟩
+
+Π ⊦ ρ : module Σ
+----------------- (look-module)
+Π ⊦ ρ. : Σ
+
+Π ⊦ ρ : Δ Σ
+Π ⊦ ē : Δ
+------------------- (look-proj-inst)
+Π ⊦ ρ[ē] : Σ⟨id, ē⟩
+
+Π ⊦ ρ : I Σ
+------------ (look-proj-1)
+Π ⊦ ρ.π₁ : I
+
+Π ⊦ ρ : I Σ
+------------ (look-proj-2)
+Π ⊦ ρ.π₂ : Σ⟨id, ρ.π₁⟩
+
+// [σ] on a lookup is the substitution OPERATION frozen into syntax: a
+// lookup has no structure for the operation to proceed into, so its
+// clause is ρ[σ] ≜ ρ[σ]. The laws the operation would have satisfied are
+// therefore EQUATIONS on lookups, part of ρ₀ ≐ ρ₁ ∷ I:
+//   ρ[id] ≐ ρ
+//   ρ[σ][τ] ≐ ρ[σ ∘ τ]
+//   (ρ.y)[σ₁, σ₂] ≐ (ρ[σ₁].y)[id, σ₂]      // σ split along Γ and Δ⟨ρ.x̄/x̄⟩
+// (the kernel keeps lookups in the normal form these laws produce —
+// a substitution at every step, composed — and compares them as such)
+
+// ---------- lookups as terms ----------
+// a lookup of a term-shaped entry is a term over its context; a module is not
+
+Π Γ ⊦ ρ ∷ assume T                Π Γ ⊦ ρ ∷ (let t : T)
+------------------ (ref)          --------------------- (ref)
+Π Γ ⊦ ρ ≐ ρ : T                   Π Γ ⊦ ρ ≐ ρ : T
+
+Π Γ ⊦ ρ ∷ (let t : T)
+--------------------- (δ)
+Π Γ ⊦ ρ ≐ t : T

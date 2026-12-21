@@ -1,0 +1,3706 @@
+# Preface
+
+// This file contains a formalisation of Nova's type theory: Extensional Computational Type Theory.
+//
+// THE READING. The theory is a collection of JUDGEMENT FORMS, each
+// indexed by objects of other forms, and of RULES. A form is a SPACE OF
+// OBJECTS — Γ ⊦ A type is the space of types over the context Γ,
+// Γ ⊦ a : A the space of elements of the type A over Γ — and its
+// objects are GENERATED: a rule is an OPERATION, taking objects of its
+// premises' forms to an object of its conclusion's form, and a LAW,
+// written Γ ⊦ a₀ ≐ a₁ : A, IDENTIFIES two objects of one space.
+// Operations and laws generate the spaces together (a
+// quotient-inductive definition), and these are all the rules there
+// are. A DERIVATION — a tree of rule applications — NAMES an object,
+// and two derivations name the same object exactly when the laws
+// identify them. Nothing in this file distinguishes two names of one
+// object; what concerns names (terms, their normal forms, how sameness
+// is decided) belongs to the kernel (docs/NovaKernel.nspec).
+//
+// A form over Γ is HYPOTHETICAL: an object of Γ ▷ A ⊦ b : B is an
+// element of B with an ASSUMED element of A. A substitution into Γ ▷ A
+// supplies that element, by SUBSTITUTION t[σ] (Substitutions): it
+// commutes with every rule and acts at the leaves alone. The type
+// formers REFLECT this apparatus — the elements of A → B are the
+// elements of B with an assumed element of A, the elements of A × B the
+// pairs of an element of A and an element of B at it, and the
+// proposition (a₀ ≡ a₁ ∈ A) is true exactly when a₀ and a₁ are the same
+// object.
+//
+// TYPES AND THEIR LEVELS. Γ ⊦ A type is the space of types over Γ, and
+// a level is no part of a type: Γ ⊦ A ≼ ℓ says that the level ℓ, a
+// natural number, BOUNDS the type A — a PROPERTY of the type (Bounds),
+// and every type has a bound. The universes form a CUMULATIVE TOWER
+// 𝕌₀, 𝕌₁, 𝕌₂, …, each coded in the next, and the elements of 𝕌ℓ CODE
+// the types bounded by ℓ — the UNIVERSE BRIDGE: ⌜A⌝ is the code of the
+// type A and El a the type that a codes, mutually inverse (univ-i,
+// univ-e, univ-beta, univ-eta in the type rules) — with the universe
+// of propositions Ω below the bottom: Ω is bounded by 1, and every
+// proposition p has a TYPE OF PROOFS Prf p, bounded by 0 (see THE
+// TOWER). There is no top, and any two types share a bound, so the
+// type slot of the equality proposition admits the universes, and
+// type-equality propositions (⌜A⌝ ≡ ⌜B⌝ ∈ 𝕌ℓ) exist for any two types
+// (see code-eq in the Ω block).
+//
+// THE MEANING of the theory is its TERM MODEL: the spaces as generated
+// above, and nothing else — a judgement holds when it is derivable.
+// CONSISTENCY is witnessed by the SETOID MODEL: a type denotes a
+// structural CODE together with a proof-irrelevant equivalence relation
+// on the code's decoding — type equality is equality of codes, element
+// equality is the relation. The code layer interprets the structural
+// fragment; the relation layer is where quotients, Ω-truth and the QIIT
+// laws live (see the SEMANTICS notes at their rules).
+
+# Type Theory
+
+// We have:
+//  * Empty type: 𝟘
+//  * Unit type: 𝟙
+//  * Natural numbers type: ℕ
+//  * Dependent product type: (→)
+//  * Dependent sum type: (×)
+//  * Record type: Rec l̄ Δ — see "Record types"
+//  * Non-dependent sum type: (⊎) — DEFINABLE as a QIIT (see
+//    SUBSUMPTION in the QIIT notes); retained as a standalone former,
+//    like ℕ and (/)
+//  * Equality proposition: (≡), Ω-valued and REFLECTED (see the Ω
+//    block)
+//  * Quotient type: (/), by an Ω-valued relation
+//  * A cumulative tower of predicative universes: 𝕌₀, 𝕌₁, 𝕌₂, …,
+//    each coded in the next, the universe 𝕌ℓ coding exactly the types bounded by ℓ — see THE
+//    TOWER and the universe bridge
+//  * A universe of mere propositions: Ω — impredicative, irrelevant,
+//    the type of proofs of a proposition bounded by 0 (see the Ω block)
+//  * Quotient inductive-inductive types (QIITs): a SCHEME, one for
+//    each signature 𝒮 — see "Quotient inductive-inductive
+//    types". ℕ, (⊎) and (/) are its special cases, retained for now
+//  * Coinductive types: a second SCHEME, dual to QIITs — see
+//    "Coinductive types". Every ν 𝔽 is DERIVABLE (SUBSUMPTION in the
+//    coinductive notes); the scheme is kept for structural identity
+//    and one-step β
+
+# Syntax
+
+// The NOTATION: what a derivation is written as. A piece of notation
+// names an object and abbreviates its derivation — the indices of a
+// rule (the A and B of an application) are not written.
+
+// signature identifier
+x ::= <signature-entry-identifier>
+
+// signature context (see DEFINITIONAL AND OPEN SIGNATURES)
+Σ ::= ε
+    | Σ (Γ ⊦ x ≔ t : t)     // definition
+    | Σ (Γ ⊦ x : t)         // declaration (a HOLE — no definiens)
+    | Σ (Γ ⊦ x ≔ 𝒮 qctx)    // QIIT signature definition (sig-qctx): what a
+                            //   QIIT former is formed at, as x[σ]
+
+// typing context
+Γ, Θ, Ξ ::= ε      // empty typing context
+    | Γ ▷ t        // extended typing context
+
+// typing context substitution: a TUPLE of elements (composition,
+// identity and weakening are DEFINED — Notation, Substitutions)
+σ, τ, ρ ::= ·           // empty substitution
+     | σ, t          // extension substitution
+
+// label — a class of its own, disjoint from the signature
+// identifiers x. A label is never bound and never substituted for.
+l ::= <label>
+
+// label list
+l̄ ::= · | l l̄
+
+// term — ONE grammar for types and elements; the judgement forms tell
+// them apart, and El, ⌜−⌝ and Prf pass between them (the universe
+// bridge and the proposition lift). DISPLAY CONVENTION: the
+// metavariables T, A, B, C stand in type position, t, a, b, e in
+// element position — one grammar, two reading aids.
+t, a, b, c, d, e, f, g, h, m, p, q, r, s, u, v, w, x, z, T, A, B, C, D, E, P, Q, R ::= x[σ]   // signature reference
+    | ☐ᵢ             // i-th element in the typing context
+    | 𝕌ℓ             // the ℓ-th predicative universe
+    | El t           // the type that an element of 𝕌ℓ codes (univ-e)
+    | ⌜t⌝            // the CODE of a type, an element of 𝕌ℓ (univ-i);
+                     //   the level ℓ is an index, not written
+    | Ω              // universe of mere propositions
+    | Prf t          // the type of proofs of a proposition (prop-lift)
+    | 𝟘              // empty type
+    | 𝟙              // unit type
+    | ℕ              // naturals
+    | t → t          // dependent product (Π)
+    | t × t          // dependent sum (Σ)
+    | t ⊎ t          // non-dependent sum (disjoint union)
+    | t / t          // quotient by an Ω-valued relation
+    | λ t            // dependent product type introduction
+    | t t            // dependent product type elimination
+    | let t t        // let-expression (definiens, body)
+    | t , t          // dependent sum type introduction
+    | t .π₁          // dependent sum type elimination (1)
+    | t .π₂          // dependent sum type elimination (2)
+    | Rec l̄ Δ        // record type: the telescope Δ, a label per entry
+    | ⟨l̄ ↪ ē⟩        // record: a label list and a spine, in parallel
+    | t.l            // record projection at a label
+    | inj₁ t         // non-dependent sum type introduction (left)
+    | inj₂ t         // non-dependent sum type introduction (right)
+    | ⊎-elim t t t   // non-dependent sum type elimination
+                     //   (left case, right case, eliminee)
+    | t ≡ t ∈ t      // equality PROPOSITION (the Ω block)
+    | 𝟘-elim t
+    | ()             // the only element of 𝟙
+    | Z
+    | S t
+    | ℕ-elim t t t
+    | class t        // quotient type introduction
+    | quot-elim t t  // quotient type elimination
+    | ∥t∥            // squash: proposition from a type (the Ω block)
+    | ⋆              // the proof of a true proposition
+    | 𝒮.i ē          // the former at ENTRY i of a QIIT signature 𝒮, at
+                     //   the spine ē: the sort 𝕤 at its index spine, or
+                     //   the POINT constructor 𝕔, SATURATED (an equation
+                     //   constructor is a law — el-qiit-path). 𝒮 is
+                     //   written, in full or as a reference x[σ]
+    | ν 𝔽            // coinductive type at polynomial 𝔽
+    | out t          // coinductive observation (the ELIMINATOR)
+    | corec 𝔽 t t    // corecursor (the INTRODUCTION: polynomial, coalgebra
+                     //   body, seed; the carrier is not written)
+
+// universe — Ω, or a level of the tower. Both are terms above; 𝒰 is
+// only the METAVARIABLE for "either", used
+// where a notion is stated at both alike — the targets of the
+// displayed reading (the QIIT section), and the sorts of the checker
+// (docs/NovaKernel.nspec).
+𝒰 ::= Ω | 𝕌ℓ | _
+
+// universe level — a natural number: a PARAMETER (Levels)
+ℓ ::= i
+
+// index: of a variable, of a weakening
+i, j, k, n, 𝕤, 𝕔 ::= <natural number>   // 𝕤, 𝕔: a sort's, a constructor's POSITION in a signature
+
+// (type) telescope
+Δ ::= ε | t ◁ Δ
+
+// (element) spine
+ē, θ, ι, δ, ā, d̄, m̄, h̄ ::= · | t, ē
+    | 𝒮-elim ē          // QIIT eliminator: THE SECTION of the displayed
+                        //   algebra ē over ι(𝒮) — a spine of
+                        //   the section telescope, see Elimination
+
+// qiit-context
+𝒮, Φ ::= ε | 𝒮 ▷ 𝔄 | x[σ]
+
+// qiit-type
+𝔄, 𝔅, 𝔎 ::= U               // the universe of codes
+    | El 𝕥                  // decoding of a code 𝕥 : U
+    | t ⇛ 𝔄                 // EXTERNAL Π — domain a Nova
+                            //   type; binds a NOVA variable
+    | El 𝕥 ⇛ 𝔄              // INDUCTIVE Π — binds a ToS
+                                //   variable
+
+// qiit-term
+𝕥, 𝕦, 𝕧, 𝕝, 𝕣, 𝕖 ::= ⬡ᵢ     // ToS VARIABLE, de Bruijn
+    | ⬡(i)                  // Same as above, just another notation
+    | 𝕥 t                   // application to a Nova term
+    | 𝕥 𝕥                   // application to a ToS term
+    | λ 𝕥                   // external abstraction (binds
+                            //   a NOVA variable)
+    | 𝕥 ≡ 𝕥                 // equation CODE (in U, at the
+                            //   sides' common El)
+
+// qiit-sub
+ς, τ ::= ·                  // the ToS's OWN substitution, mirroring
+         | ς, 𝕥             //   Nova's: a tuple of ToS terms
+
+## Notation
+
+// How the DEFINED notions are written: alternatives added to the
+// categories of the syntax. A defined notion is a function on objects,
+// given where it is introduced by its clauses (DEFINITIONS, conventions).
+Γ |= Γ · Δ | (Γ)
+Δ |= Δ[σ] | Δ ▷ t | (Δ) | ⟦𝒮⟧ | ⟦𝒮⟧ | ⟦𝔄⟧ᵗ | ⟦Ψ⟧ | 𝔗ᴺ | ⟦𝒮⟧ᴰ 𝒰̄ | ⟦𝒮 ⊑ 𝒮⟧ᴰ 𝒰̄ | ⟦𝔗⟧ᴰ 𝒰̄ | ⟦𝒮⟧ˢ | ⟦𝒮 ⊑ 𝒮⟧ˢ
+σ |= σ ∘ σ | id | ↑ | σ ▷ t | ↑ⁱ | ↑Δ | (σ) | σ, ē | ξ | ξ⁻¹ | ξ_Δ | ξᴰ | ξᴰ⁻¹ | υ | υᴰ | ξˢ | ξˢ⁻¹ | σ · Δ
+ē |= ē[σ] | (ē) | t.l̄ | ☐(Δ) | ι(𝒮) | ι_𝒮(𝒮) | ē, t | ēᴺ | ēᵀ
+l̄ |= (l̄)
+ℓ |= ℓ + ℓ | (ℓ)
+i |= (i) | i + i
+t, w |= t[σ] | (t) | Γ‖ᵢ | 𝒰
+    | ⟦𝔄⟧ | ⟦𝕥⟧ | ⟦𝔄⟧ᵉ | ⟦𝔄⟧ᴰ 𝒰 t | ⟦𝕥⟧ᴰ 𝒰̄ | ⟦𝔄⟧ˢ t t | ⟦𝕥⟧ˢ | Dec t
+    | t ē
+    | ⌊𝔽⌋(t) | map_𝔽 t | map_{𝔽} t | lift_𝔽(t) | lift_{𝔽}(t) | Δ → t | λ Δ. t
+𝔽 |= 𝔽[σ] | (𝔽)
+𝒮 |= 𝒮[σ] | (𝒮) | 𝒮 · Ψ
+Ψ |= Ψ[σ] | Ψ[ς] | (Ψ) | 𝔗ᵀ | 𝒮 ∖ 𝒮
+𝔗 |= 𝔗[σ] | 𝔗[ς] | (𝔗) | 𝔄ᵗ
+ī ::= · | t, ī | 𝕥, ī       // index spine: external and inductive arguments
+
+// qiit-telescope: ToS entries over a qiit-context, as a telescope over a context
+Ψ ::= ε | 𝔄 ◁ Ψ
+
+// qiit-dual: the binders of a qiit-type, external or inductive
+𝔗 ::= ε | t ◁ 𝔗 | El 𝕥 ◁ 𝔗
+𝒰̄ ::= · | 𝒰, 𝒰̄ | 𝒰̄, 𝒰 | (𝒰̄)
+𝒰 |= 𝒰̄‖ᵢ
+𝔄 |= 𝔄[σ] | 𝔄[ς] | (𝔄) | 𝒮‖ᵢ | 𝔄ᵉ | 𝔗 ⇛ 𝔄
+𝕥 |= 𝕥[σ] | 𝕥[ς] | (𝕥) | 𝕥 ī
+ς |= ς ∘ ς | 𝕚𝕕 | ⇑ | (ς) | ς[σ] | ς ▷ 𝔄
+ī |= (ī)
+
+## Judgement forms
+
+// The grammar of the judgements listed in Judgements below.
+J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
+    | σ : Γ ⇒ Γ | σ ≐ σ : Γ ⇒ Γ
+    | Γ ⊦ t type | Γ ⊦ t ≐ t type | Σ Γ ⊦ t type | Σ Γ ⊦ t ≐ t type
+    | Γ ⊦ t : t | Γ ⊦ t ≐ t : t | Σ Γ ⊦ t : t | Σ Γ ⊦ t ≐ t : t
+    | Γ ⊦ Δ tel | Γ ⊦ Δ ≐ Δ tel
+    | Γ ⊦ ē : Δ | Γ ⊦ ē ≐ ē : Δ
+    | (Γ ⊦ x ≔ t : t) ∈ Σ | (Γ ⊦ x : t) ∈ Σ | (Γ ⊦ x ≔ 𝒮 qctx) ∈ Σ | x ∉ Σ
+    | l ∈ l̄ | l ∉ l̄ | l̄ distinct | |l̄| = |Δ| | |Δ| = i | Γ ⊦ t / l̄ ↪ Δ
+    | Γ ; 𝒮 ⊦ 𝔄 qty | Γ ; 𝒮 ⊦ 𝔄 ≐ 𝔄 qty
+    | Γ ; 𝒮 ⊦ Ψ qtel | Γ ; 𝒮 ⊦ Ψ ≐ Ψ qtel | Γ ; 𝒮 ⊦ 𝔗 qdual | Γ ; 𝒮 ⊦ 𝔗 ≐ 𝔗 qdual | Γ ; 𝒮 ⊦ ī : 𝔗 | Γ ; 𝒮 ⊦ 𝕥 : 𝔄 | Γ ; 𝒮 ⊦ 𝕥 ≐ 𝕥 : 𝔄 | Γ ⊦ ς : 𝒮 ⇒ 𝒮 | Γ ⊦ ς ≐ ς : 𝒮 ⇒ 𝒮
+    | Γ ⊦ 𝒮 qctx | Γ ⊦ 𝒮 ≐ 𝒮 qctx | Γ ⊦ 𝒮 ⊑ᵢ 𝒮 | Γ ⊦ 𝒮 ⊑ₛ 𝒮 | Σ Γ ⊦ 𝒮 qctx | Σ Γ ⊦ 𝒮 ≐ 𝒮 qctx
+    | Γ ⊦ 𝒰̄ targets 𝒮 | Γ ; 𝒮 ⊦ 𝒰 targets 𝔄 | 𝒰̄‖ᵢ = 𝒰
+    | Γ ⊦ 𝔽 poly | Γ ⊦ 𝔽 ≐ 𝔽 poly
+    | Γ ⊦ t ≼ ℓ | Γ ⊦ Δ ≼ ℓ | Γ ⊦ 𝒮 ≼ ℓ | Γ ; 𝒮 ⊦ 𝔄 ≼ ℓ | Γ ⊦ 𝔽 ≼ ℓ
+    | i < |Γ| | i < |𝒮|
+    | ℓ ≤ ℓ
+
+# Conventions: how to read the rules
+
+// The rules below are presented COMPACTLY. Each convention comes with its
+// mechanical expansion, so the fully explicit form of every rule is
+// recoverable without judgement calls.
+//
+// * AMBIENT SIGNATURE. Every judgement is relative to a signature Σ.
+//   The Σ prefix and the premise `Σ sig` are ELIDED everywhere; rules
+//   that inspect or extend Σ (the sig rules, the x[σ] rules) name it
+//   explicitly. Expansion: prefix every judgement with `Σ ⊦`/`Σ Γ ⊦`
+//   as appropriate and add `Σ sig` as the first premise of every rule.
+//
+// * OPERATIONS AND LAWS. A rule whose conclusion is a UNARY judgement
+//   — Γ ⊦ a : A, Γ ⊦ A type, Γ ctx, σ : Γ ⇒ Θ, … — is an OPERATION:
+//   it takes objects of its premises' forms to an object of its
+//   conclusion's. A rule whose conclusion is a BINARY judgement —
+//   Γ ⊦ a₀ ≐ a₁ : A, Γ ⊦ A₀ ≐ A₁ type, … — is a LAW: its two sides are
+//   the SAME object. A binary PREMISE asks that two objects be the
+//   same. Sameness is not a relation with rules of its own: that it is
+//   reflexive, symmetric and transitive, and that an operation applied
+//   to the same objects gives the same object, is what "same" means.
+//   So the file states NO equivalence rule and NO congruence rule. The
+//   equality PROPOSITION (a₀ ≡ a₁ ∈ A) is a separate thing, an element
+//   of Ω that INTERNALIZES sameness: el-eq-i, el-reflect (the Ω block).
+//
+// * INDICES. A form is indexed by OBJECTS (the displays in
+//   Judgements): Γ ⊦ a : A by the context Γ and by the type A over it.
+//   So (i) a form does not see how its index is named — where A₀ and
+//   A₁ are the same type, Γ ⊦ a : A₀ and Γ ⊦ a : A₁ are ONE space, and
+//   no coercion is stated or written; and (ii) a PROPERTY of an object
+//   — a level bound, a relation such as Γ ⊦ 𝒮 ⊑ᵢ 𝒮′ — holds of the
+//   object, however it is named (PROPERTIES). Every metavariable of a rule stands
+//   for an object and is an INPUT of the operation, whether or not the
+//   notation of the conclusion shows it (the A and B of el-pi-e). Its
+//   form is given by the premise that introduces it or is read off the
+//   judgement it indexes — `Γ ▷ A ⊦ f : B` brings `Γ ctx`,
+//   `Γ ⊦ A type` and `Γ ▷ A ⊦ B type` — and a rule in which a part
+//   of the conclusion is indexed by no premise's judgement states that
+//   part explicitly (`sub-ext` and its kin carry `Γ₁ ⊦ A type`).
+//   Expansion: add, for each metavariable, the unary judgement of its
+//   form as a premise.
+//
+// * PROPERTIES. Some judgements name no object and state a PROPERTY of
+//   objects: a bound Γ ⊦ A ≼ ℓ (Bounds), a prefix Γ ⊦ Φ ⊑ᵢ 𝒮, the
+//   fields Γ ⊦ t / l̄ ↪ Δ. A rule whose conclusion is a property is
+//   neither an operation nor a law but a CLAUSE of the property: the
+//   property holds exactly when its clauses derive it, and HOW it was
+//   derived is nothing — a property has no proofs to tell apart, so a
+//   premise that is a property adds no input to an operation.
+//
+// * GROUPED CONCLUSIONS. A rule with several conclusions below the line
+//   abbreviates one rule per conclusion (same premises).
+//
+// * DEFINITIONS. Some notions are FUNCTIONS ON OBJECTS, defined
+//   alongside the objects by cases on how an object is generated:
+//   substitution t[σ], composition and the lifts (Substitutions), the
+//   readings of a QIIT signature. A rule whose bar comment begins
+//   `definition` gives the form of such a function's values, and the
+//   laws stated with it are its CLAUSES: each holds by definition,
+//   both sides being one object. A definition owes one check, once —
+//   that it gives the same object however its argument was generated,
+//   i.e. that it respects the laws.
+//
+// * SUBSTITUTION. Substitution t[σ] has a clause at every operation,
+//   and at all but the leaves it is the SAME clause — substituting in
+//   an object formed by an operation is that operation applied to the
+//   substituted parts:
+//       F(x₁, …, xₙ)[σ] ≐ F(x₁[σ · Δ₁], …, xₙ[σ · Δₙ])
+//   where Δᵢ is the telescope by which the premise of xᵢ extends the
+//   conclusion's context (σ · Δ is the lift of σ through Δ, Telescopes;
+//   σ ▷ A for a single binder), and the parts that are PARAMETERS — a
+//   label list, an index, a level: closed objects (Levels) — are left
+//   alone. These clauses are
+//   NOT displayed. What is displayed is the LEAVES — the variable
+//   (var-sub-hit, var-sub-miss) and the signature reference
+//   (el-sub-sig-var, el-sub-sig-decl) — and any clause that is not of
+//   this shape, at its former.
+//
+// * LEMMAS. A rule whose bar comment begins LEMMA states a fact about
+//   the objects that FOLLOWS from the rules without it (the comment
+//   says how). It is displayed because later rules or the other
+//   documents use it. Nothing below depends on a LEMMA beyond what its
+//   justification gives.
+//
+// * NAMES. Every rule carries a canonical name on its inference line,
+//   following one homogeneous scheme — <class>-<former>-<kind> — where
+//   the class prefix names the judgement class (ctx, sub, ty, el, tel,
+//   sp, qctx, qty, qtel, qdual, qtm, qsub, poly; lvl for the clauses
+//   of the bound), with
+//   two exceptions within the element class: univ- for the universe
+//   bridge, and code- for the rules proper to the universe of codes
+//   (the Ω-formers and propositional extensionality). The former names
+//   the connective or constructor, and the kind distinguishes
+//   introduction (i), elimination (e), computation (beta), uniqueness
+//   (eta), injectivity (inj), a clause of substitution (sub) and the
+//   bound's monotonicity (lift). These names are the ones
+//   docs/NovaKernel.nspec and the sources cite; there are no other
+//   synonyms.
+
+# Judgements
+
+// Each judgement form, displayed with its INDICES above the bar: the
+// objects the form is indexed by (INDICES, conventions). These displays
+// are NOT rules — nothing is derived from the forms above — they say
+// which space a form is. A unary form is a space of objects over its
+// context and its type; a binary form says that two objects of one
+// unary form are the same.
+
+-----
+Σ sig
+
+Σ sig
+---------      // elided everywhere else: AMBIENT SIGNATURE
+Σ ⊦ Γ ctx
+
+Γ₀ ctx      Γ₁ ctx
+------------------
+Γ₀ ≐ Γ₁ ctx
+
+Γ ctx      Θ ctx
+----------------
+σ : Γ ⇒ Θ
+
+σ₀ : Γ ⇒ Θ      σ₁ : Γ ⇒ Θ
+--------------------------
+σ₀ ≐ σ₁ : Γ ⇒ Θ
+
+Γ ctx
+----------
+Γ ⊦ A type
+
+Γ ⊦ A₀ type      Γ ⊦ A₁ type
+----------------------------
+Γ ⊦ A₀ ≐ A₁ type
+
+Γ ⊦ A type
+----------
+Γ ⊦ a : A
+
+Γ ⊦ a₀ : A      Γ ⊦ a₁ : A
+--------------------------
+Γ ⊦ a₀ ≐ a₁ : A
+
+Γ ctx
+---------
+Γ ⊦ Δ tel
+
+Γ ⊦ Δ₀ tel      Γ ⊦ Δ₁ tel
+--------------------------
+Γ ⊦ Δ₀ ≐ Δ₁ tel
+
+Γ ⊦ Δ tel
+---------
+Γ ⊦ ē : Δ
+
+Γ ⊦ ē₀ : Δ      Γ ⊦ ē₁ : Δ
+--------------------------
+Γ ⊦ ē₀ ≐ ē₁ : Δ
+
+Γ ctx
+----------
+Γ ⊦ 𝒮 qctx
+
+Γ ⊦ 𝒮₀ qctx      Γ ⊦ 𝒮₁ qctx
+----------------------------
+Γ ⊦ 𝒮₀ ≐ 𝒮₁ qctx
+
+Γ ⊦ 𝒮 qctx
+-------------
+Γ ; 𝒮 ⊦ 𝔄 qty
+
+Γ ; 𝒮 ⊦ 𝔄₀ qty      Γ ; 𝒮 ⊦ 𝔄₁ qty
+----------------------------------
+Γ ; 𝒮 ⊦ 𝔄₀ ≐ 𝔄₁ qty
+
+Γ ; 𝒮 ⊦ 𝔄 qty
+-------------
+Γ ; 𝒮 ⊦ 𝕥 : 𝔄
+
+Γ ; 𝒮 ⊦ 𝕥₀ : 𝔄      Γ ; 𝒮 ⊦ 𝕥₁ : 𝔄
+----------------------------------
+Γ ; 𝒮 ⊦ 𝕥₀ ≐ 𝕥₁ : 𝔄
+
+Γ ; 𝒮 ⊦ 𝔗 qdual
+---------------
+Γ ; 𝒮 ⊦ ī : 𝔗
+
+Γ ⊦ 𝒮₀ qctx      Γ ⊦ 𝒮₁ qctx
+----------------------------
+Γ ⊦ ς : 𝒮₀ ⇒ 𝒮₁
+
+Γ ⊦ ς₀ : 𝒮₀ ⇒ 𝒮₁      Γ ⊦ ς₁ : 𝒮₀ ⇒ 𝒮₁
+--------------------------------------
+Γ ⊦ ς₀ ≐ ς₁ : 𝒮₀ ⇒ 𝒮₁
+
+Γ ctx
+----------
+Γ ⊦ 𝔽 poly
+
+Γ ⊦ 𝔽₀ poly      Γ ⊦ 𝔽₁ poly
+----------------------------
+Γ ⊦ 𝔽₀ ≐ 𝔽₁ poly
+
+// PROPERTIES (conventions), indexed by the objects they are properties
+// of. THE BOUND: the level ℓ bounds a type — likewise a telescope, a
+// signature, a qiit-type and a polynomial (Bounds).
+
+Γ ⊦ A type
+----------
+Γ ⊦ A ≼ ℓ
+
+Γ ctx
+-------      // n is IN RANGE: below the length of Γ; likewise i < |𝒮|
+n < |Γ|
+
+Γ ⊦ 𝒮 qctx      Γ ⊦ 𝒮′ qctx
+---------------------------      // likewise ⊑ₛ
+Γ ⊦ 𝒮 ⊑ᵢ 𝒮′
+
+Γ ⊦ 𝒮 qctx
+---------------
+Γ ⊦ 𝒰̄ targets 𝒮
+
+Γ ; 𝒮 ⊦ 𝔄 qty
+-------------------
+Γ ; 𝒮 ⊦ 𝒰 targets 𝔄
+
+// PARAMETER forms, indexed by nothing beyond Σ sig: membership in the
+// signature, the side conditions on label lists (Record types), the
+// target lookup, and the order of the levels (Levels).
+
+(Γ ⊦ x ≔ a : A) ∈ Σ      (Γ ⊦ x : A) ∈ Σ      (Γ ⊦ x ≔ 𝒮 qctx) ∈ Σ      x ∉ Σ
+l̄ distinct      |l̄| = |Δ|      l ∈ l̄      l ∉ l̄      |Δ| = i
+𝒰̄‖ᵢ = 𝒰      ℓ ≤ ℓ′
+
+## The rules are operations on objects
+
+// A form is indexed by objects, so nothing about derivations needs
+// proving to know that a derivable judgement has well-formed parts: its
+// parts are objects. For the same reason a rule may leave an input
+// unwritten. el-pi-e concludes at B[id, e] from f : A → B and e : A,
+// with A and B inputs that the notation of the first premise shows;
+// el-sigma-e₂ concludes at B[id, t .π₁] from t : A × B; el-reflect
+// concludes a₀ ≐ a₁ : A from s : Prf (a₀ ≡ a₁ ∈ A). And since the type
+// formers are INJECTIVE (Injectivity, under Types), such inputs are
+// determined by the type itself: a type that is both A → B and A′ → B′
+// has A and A′ the same, and B and B′ the same.
+//
+// EVERY TYPE HAS A BOUND (by induction on how a type is generated:
+// Bounds has a clause at every former). So any two types share a bound
+// (lvl-lift), and the equality proposition (⌜A₀⌝ ≡ ⌜A₁⌝ ∈ 𝕌ℓ) of two
+// types always exists.
+
+// A form under Γ ▷ A is indexed by Γ and by the type A over it, so a
+// premise stated under Γ ▷ A brings A with it (and likewise for
+// iterated extensions). Γ ▷ 𝕌ℓ is a context (ty-univ): a context
+// may bind a variable ranging over the codes of the types of a level.
+// What no context binds is "all types": there is no universe of all
+// universes, and Γ ⊦ ⌜𝕌ℓ⌝ : 𝕌ℓ is not derivable (Girard) — a
+// universe is coded one level up and nowhere below.
+
+// WHAT IS OWED. The reading rests on facts ABOUT the rules, none of
+// them a rule, and none proved in this file:
+//  * WELL-DEFINEDNESS. Every DEFINITION gives the same object however
+//    its argument was generated: substitution t[σ] and the defined
+//    substitutions; Γ‖ₙ, Γ · Δ and the operations on telescopes and
+//    spines; the readings of the QIIT zone (⟦·⟧, ι, _ᴰ, _ˢ and their
+//    kin); ⌊−⌋, map and lift. Each is a recursion on how an object is
+//    generated and owes a check at every law.
+//  * THE LEMMAS. Every rule marked LEMMA, by the argument its comment
+//    names; and EVERY TYPE HAS A BOUND, above.
+//  * LEVEL-INDEPENDENCE of the QIIT formers: a signature is read at a
+//    level that bounds it, and what the outer rules use of a reading
+//    does not depend on which (THE LEVEL OF A READING, QIIT section).
+//  * CONSISTENCY — no closed element of 𝟘 — by the setoid model. The
+//    SEMANTICS notes at the rules say what a rule is in that model:
+//    they justify the rules and define nothing.
+//  * NOT CLAIMED: canonicity (a closed element of ℕ is a numeral) and
+//    the decidability of sameness. They are properties of the term
+//    model that the setoid model does not give.
+
+# Levels
+
+// A level is a natural number. It is an object like any other, of the
+// simplest kind — a PARAMETER: its space is generated FREELY, by the
+// numerals with no law, so two levels are the same exactly when they
+// are the same numeral; and it is CLOSED, over no context, so
+// substitution does not act on it. Labels and indices are parameters
+// too. ℓ + ℓ′ and ℓ ≤ ℓ′ are the sum and the order of the numerals
+// (META). Levels are LITERALS: the theory has no level variables and
+// no level polymorphism. A level indexes a universe, 𝕌ℓ, and BOUNDS
+// types: the property Γ ⊦ A ≼ ℓ, whose clauses are gathered in Bounds,
+// the last section. No form of objects carries a level.
+
+# Signatures
+
+--------- (sig-empty)
+ε sig
+
+Σ Γ ⊦ a : A
+x ∉ Σ
+--------------------- (sig-def)     // A = 𝕌ℓ is the TYPE definition
+Σ (Γ ⊦ x ≔ a : A) sig
+
+Σ Γ ⊦ A type
+x ∉ Σ
+------------------ (sig-decl)    // at A = 𝕌ℓ (ty-univ): a TYPE hole
+Σ (Γ ⊦ x : A) sig
+
+Σ Γ ⊦ 𝒮 qctx
+x ∉ Σ
+-------------------------- (sig-qctx)   // a QIIT SIGNATURE, defined once
+Σ (Γ ⊦ x ≔ 𝒮 qctx) sig                  //   over its parameters Γ
+
+// A signature entry is referred to as x[σ] — a SIGNATURE, not an
+// element: what a QIIT former is formed at, in place of the context
+// written out
+// (qctx-ref, in the QIIT section). The definiens is itself a
+// signature, so it may be a context, or a reference to an earlier
+// entry: an alias, or an instance at chosen parameters. The entry has
+// NO declaration form — nothing can be typed against a signature whose
+// entries are not given — so it is always a definition.
+
+## Definitional and open signatures
+
+// A signature is DEFINITIONAL when
+// every entry is a definition (sig-def, sig-qctx). A DECLARATION makes it OPEN:
+// a hole — an entry with a type and no definiens, whose references
+// x[σ] are NEW GENERATORS of their space (el-sig-decl below;
+// deliberately no -beta). Type
+// holes are the A = 𝕌ℓ instances. An assumed EQUATION is a hole at the
+// equation's prop — an entry (Γ ⊦ h : Prf (a₀ ≡ a₁ ∈ A)), A = 𝕌ℓ for a
+// type equation — whose reference h[σ] yields the instantiated
+// equation by el-reflect: an assumed equation is one el-reflect away
+// from an ordinary declaration, and needs no entry kind of its own.
+// Open signatures are the working states of an elaboration run: the
+// declarations of the run's signature ARE its open proof obligations,
+// and a run is ACCEPTED only once its signature is definitional.
+//
+// Over an open signature the spaces have one generator more per
+// declaration, and stand for the CLASS of the signature's
+// definitional REFINEMENTS — the signatures obtained by instantiating
+// every declaration (the principle next); every
+// judgement derived over the open signature holds over each
+// refinement. The class may be EMPTY (a hole at Prf ∥𝟘∥, or at
+// Prf (Z ≡ S Z ∈ ℕ)): judgements under unsatisfiable assumptions
+// carry no absolute content — which is why acceptance demands a
+// definitional signature and nothing weaker.
+//
+// The refinement principle is a LEMMA about the theory (by induction
+// on how an object is generated), not a rule — the workflow it justifies
+// is edit-and-rerun, never an in-place signature surgery:
+//
+// * INSTANTIATION (signature cut). If Σ (Γ ⊦ x : A) Σ' ⊦ J and
+//   Σ Γ ⊦ t : A — the filling term lives in the PREFIX preceding the
+//   hole — then Σ Σ'[t/x] ⊦ J[t/x], where [t/x] replaces every
+//   reference x[σ] by t[σ]. The A = 𝕌ℓ instance covers type
+//   declarations, filled by Σ Γ ⊦ T : 𝕌ℓ. The IN-PLACE variant needs
+//   no substitution at all:
+//   Σ (Γ ⊦ x ≔ t : A) Σ' ⊦ J follows directly, since every operation
+//   at the declaration entry is one at the definition entry
+//   (el-sig-decl's is el-sig-var's) and no rule depends on x LACKING
+//   a body — the flip only refines, adding the law x[σ] ≐ t[σ].
+//   DISCHARGING an equation obligation is the prop instance: the hole
+//   h : Prf (a₀ ≡ a₁ ∈ A) fills with ⋆ exactly when the two sides are the
+//   same over its prefix (el-eq-i) — one open-entry kind, one
+//   closing move.
+
+# Contexts
+
+--------- (ctx-empty)
+ε ctx
+
+Γ ctx
+Γ ⊦ A type
+--------------- (ctx-ext)
+Γ ▷ A ctx
+
+# Substitutions
+
+// A substitution σ : Γ ⇒ Θ is a TUPLE: an element over Γ for each entry
+// of Θ. sub-empty and sub-ext are the only operations of the sort;
+// everything else here is DEFINED (DEFINITIONS, conventions).
+// SUBSTITUTION t[σ] is the object t over Θ with the elements of σ
+// substituted for the variables of Θ: its form is given by ty-sub and
+// el-sub (Types, Elements) and its clauses by the SUBSTITUTION
+// convention and the leaves. Weakening, identity, composition and the
+// lift are defined through it. The definitions are well-founded in the
+// usual order — the weakenings first (they substitute variables for
+// variables), then the rest.
+
+Γ ctx
+------------- (sub-empty)
+· : Γ ⇒ ε
+
+Γ₁ ⊦ A type
+σ : Γ₀ ⇒ Γ₁
+Γ₀ ⊦ t : A[σ]
+----------------------- (sub-ext)   // A explicit: no premise's judgement
+(σ, t) : Γ₀ ⇒ Γ₁ ▷ A                //   mentions it unsubstituted
+
+## Weakening and identity
+
+// ↑ⁱ forgets the last i entries of its domain — a telescope Δ of
+// length i, |Δ| = i, over its codomain (Γ · Δ: Telescopes): its tuple
+// is the variables ☐ᵢ, ☐ᵢ₊₁, … . The identity is ↑⁰, at the empty
+// telescope, and the weakening ↑ is ↑¹, at A ◁ ε.
+
+Γ ⊦ Δ tel      |Δ| = i
+----------------------- (sub-wk-iter) // definition
+↑ⁱ : Γ · Δ ⇒ Γ
+
+ε ⊦ Δ tel      |Δ| = i
+----------------------- (sub-wk-iter-empty) // clause
+↑ⁱ ≐ · : ε · Δ ⇒ ε
+
+Γ ▷ A ⊦ Δ tel      |Δ| = i
+------------------------------------------ (sub-wk-iter-ext) // clause: ↑ⁱ⁺¹ at A ◁ Δ
+↑ⁱ ≐ (↑ⁱ⁺¹, ☐ᵢ) : (Γ ▷ A) · Δ ⇒ Γ ▷ A     //   (ctx-tel-ext)
+
+Γ ctx
+------------- (sub-id) // definition
+id : Γ ⇒ Γ
+id ≐ ↑⁰ : Γ ⇒ Γ
+
+Γ ⊦ A type
+---------------- (sub-wk) // definition
+↑ : Γ ▷ A ⇒ Γ
+↑ ≐ ↑¹ : Γ ▷ A ⇒ Γ
+
+## Composition and the lift
+
+σ : Γ₀ ⇒ Γ₁
+τ : Γ₁ ⇒ Γ₂
+------------------- (sub-comp) // definition: the elements of τ, substituted by σ
+τ ∘ σ : Γ₀ ⇒ Γ₂
+
+σ : Γ₀ ⇒ Γ₁
+---------------------- (sub-empty-comp) // clause
+· ∘ σ ≐ · : Γ₀ ⇒ ε
+
+Γ₂ ⊦ A type
+τ : Γ₀ ⇒ Γ₁
+σ : Γ₁ ⇒ Γ₂
+Γ₁ ⊦ t : A[σ]
+------------------------------------------ (sub-ext-post) // clause
+(σ, t) ∘ τ ≐ (σ ∘ τ, t[τ]) : Γ₀ ⇒ Γ₂ ▷ A
+
+σ : Γ₀ ⇒ Γ₁
+Γ₁ ⊦ A type
+------------------------------------- (sub-lift) // definition: σ under a binder
+σ ▷ A : Γ₀ ▷ A[σ] ⇒ Γ₁ ▷ A
+σ ▷ A ≐ (σ ∘ ↑, ☐₀) : Γ₀ ▷ A[σ] ⇒ Γ₁ ▷ A
+
+## Lemmas
+
+// The laws of the calculus. Each follows by induction on a tuple or on
+// a context from the clauses above, the leaves var-sub-hit and
+// var-sub-miss, and el-sub-id, el-sub-comp (Elements).
+
+σ : Γ ⇒ ε
+------------- (sub-empty-unique) // LEMMA: sub-empty alone forms a tuple into ε
+σ ≐ · : Γ ⇒ ε
+
+σ₀ : Γ₀ ⇒ Γ₁ ▷ A      σ₁ : Γ₀ ⇒ Γ₁ ▷ A
+↑ ∘ σ₀ ≐ ↑ ∘ σ₁ : Γ₀ ⇒ Γ₁
+Γ₀ ⊦ ☐₀[σ₀] ≐ ☐₀[σ₁] : A[↑ ∘ σ₁]
+--------------------------------------- (sub-cons-unique) // LEMMA: a tuple into Γ₁ ▷ A is a pair,
+σ₀ ≐ σ₁ : Γ₀ ⇒ Γ₁ ▷ A                                     //   and ↑ ∘ − and ☐₀[−] return its parts
+
+σ : Γ₀ ⇒ Γ₁
+Γ₀ ⊦ t : A[σ]
+τ : Γ₀ ⇒ Γ₁ ▷ A
+↑ ∘ τ ≐ σ : Γ₀ ⇒ Γ₁
+Γ₀ ⊦ ☐₀[τ] ≐ t : A[↑ ∘ τ]
+---------------------------- (sub-ext-unique) // LEMMA
+(σ, t) ≐ τ : Γ₀ ⇒ Γ₁ ▷ A
+// ∎ (=>) τ ≐ id ∘ τ ≐ (↑, ☐₀) ∘ τ ≐ ↑ ∘ τ, ☐₀[τ] ≐ σ, t
+//   (<=)
+//       σ ≐ ↑ ∘ (σ, t) ≐ ↑ ∘ τ
+//       t ≐ ☐₀[σ, t] ≐ ☐₀[τ] ∎
+
+Γ ⊦ A type
+------------------------------ (sub-eta) // LEMMA: sub-wk-iter-ext at i = 0
+↑, ☐₀ ≐ id : Γ ▷ A ⇒ Γ ▷ A
+
+Γ ⊦ Δ tel      |Δ| = i      Γ · Δ ⊦ A type
+------------------------------------------- (sub-wk-iter-comp) // LEMMA: ↑ⁱ⁺¹ at Δ ▷ A
+↑ⁱ⁺¹ ≐ ↑ⁱ ∘ ↑ : (Γ · Δ) ▷ A ⇒ Γ
+
+σ : Γ₀ ⇒ Γ₁
+------------------------ (sub-id-pre) // LEMMA
+σ ∘ id ≐ σ : Γ₀ ⇒ Γ₁
+
+σ : Γ₀ ⇒ Γ₁
+------------------------ (sub-id-post) // LEMMA
+id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
+
+σ₁₀ : Γ₁ ⇒ Γ₀
+σ₂₁ : Γ₂ ⇒ Γ₁
+σ₃₂ : Γ₃ ⇒ Γ₂
+--------------------------------------------------- (sub-assoc) // LEMMA
+σ₁₀ ∘ (σ₂₁ ∘ σ₃₂) ≐ (σ₁₀ ∘ σ₂₁) ∘ σ₃₂ : Γ₃ ⇒ Γ₀
+
+Γ₁ ⊦ A type
+σ : Γ₀ ⇒ Γ₁
+Γ₀ ⊦ t : A[σ]
+---------------------------- (sub-wk-ext) // LEMMA: weakening cancels a just-added extension
+↑ ∘ (σ, t) ≐ σ : Γ₀ ⇒ Γ₁
+
+Γ₁ ⊦ Δ tel
+σ : Γ₀ ⇒ Γ₁
+τ : Ξ ⇒ Γ₀
+----------------------------------------------------------- (sub-tel-comp)   // LEMMA, by induction on Δ
+(σ · Δ) ∘ (τ · Δ[σ]) ≐ (σ ∘ τ) · Δ : Ξ · Δ[σ][τ] ⇒ Γ₁ · Δ                   //   (σ · Δ: Telescopes)
+
+# Types
+
+// THE TOWER. The types over Γ are generated by the formation rule of
+// each former (in the former's own section below) and related to the
+// universes by the BRIDGE below; which levels BOUND a type is a
+// property of it, with a clause per former (Bounds). This section
+// holds what is GENERIC to types: the universe former and the bridge,
+// substitution, and injectivity.
+//
+//  * A CUMULATIVE TOWER 𝕌₀ : 𝕌₁ : 𝕌₂ : … — each universe a type one
+//    level up, never at its own level (Girard), and each a
+//    SUBUNIVERSE of the next: the types bounded by ℓ are CODED by the
+//    elements of 𝕌ℓ (the bridge: univ-i, univ-e and their two laws), so
+//    the slogan reads ⌜𝕌ℓ⌝ : 𝕌(ℓ + 1), and a type bounded by ℓ is bounded
+//    by every level above (lvl-lift). There is no top and no universe of all types;
+//    "large" means "one level up", and Γ ⊦ A type states no bound:
+//    every type has one (Judgements). Levels
+//    are LITERALS: the theory has no level variables and no level
+//    polymorphism, and a statement quantifying over 𝕌₀ is bounded by
+//    1 and not by 0.
+//  * Ω BELOW THE BOTTOM: Ω is bounded by 1 (lvl-prop), so
+//    ⌜Ω⌝ : 𝕌₁, and every proposition p has a type of proofs Prf p
+//    bounded by 0 (lvl-prf). Ω itself is deliberately NOT bounded by 0 —
+//    the one asymmetry of the tower, and a semantic fact, not a
+//    convention: in a realizability reading a proposition is a
+//    subsingleton and hence data, while the type of all propositions
+//    is not (a program cannot tell two propositions apart), so ⌜Ω⌝ : 𝕌₀
+//    is refuted there and A → Ω stays one level above A. In the
+//    setoid reading Ω is the two-point set and nothing would break;
+//    the theory keeps the reading both models share.
+//  * Every EXCLUSION is by absence of a derivation, not by grammar: a
+//    universe at its own level, Ω at 𝕌₀, a Π over all types — each
+//    would need a typing no rule gives.
+//  * Type equality from absurdity needs NO rule, it is DERIVABLE:
+//    from Γ ⊦ t : 𝟘, el-zero-e at the type Prf (⌜A⌝ ≡ ⌜B⌝ ∈ 𝕌ℓ), ℓ a
+//    common bound of A and B — code-eq admits the universes, see the Ω
+//    block — gives 𝟘-elim t : Prf (⌜A⌝ ≡ ⌜B⌝ ∈ 𝕌ℓ); el-reflect gives
+//    ⌜A⌝ ≐ ⌜B⌝ : 𝕌ℓ, and El of both sides, by univ-beta, concludes
+//    Γ ⊦ A ≐ B type. (The same derivation gives a ≐ b : C at ANY type
+//    under absurdity — absurdity collapses every equation, type
+//    equations included.)
+
+Γ ctx
+----------- (ty-univ) // bounded one level up, never by its own (lvl-univ)
+Γ ⊦ 𝕌ℓ type
+
+## Universes
+
+// THE BRIDGE between the types and the universes. The elements of 𝕌ℓ
+// CODE the types bounded by ℓ: ⌜A⌝ is the code of A (univ-i), El a the
+// type that a codes (univ-e), and the two operations are MUTUALLY
+// INVERSE (univ-beta, univ-eta) — two spaces in bijection, each with
+// its own notation. The level of a code is an INDEX of univ-i, not
+// written (INDICES, conventions): ⌜A⌝ : 𝕌ℓ at every ℓ that bounds A,
+// an element of a different space at each. There is no code
+// former per type former — the code of a Π-type is ⌜A → B⌝ — and
+// substitution passes through ⌜−⌝ and El as through any operation
+// (SUBSTITUTION). Hence two types bounded by ℓ are the same type
+// exactly when their codes are the same element of 𝕌ℓ (El is an
+// operation; so is ⌜−⌝, and univ-beta); so the propositions
+// (⌜A⌝ ≡ ⌜B⌝ ∈ 𝕌ℓ) and (⌜A⌝ ≡ ⌜B⌝ ∈ 𝕌(ℓ + 1)) are equi-true (whence one
+// proposition, by code-prop-eq), and facts established one level up
+// descend. THE BOUND IS A PROPERTY OF THE TYPE (INDICES, conventions):
+// where A₀ and A₁ are the same type and ℓ bounds A₀, ℓ bounds A₁.
+// CUMULATIVITY is lvl-lift, the monotonicity of the bound: a type
+// bounded by ℓ is bounded by every level above. Between universes it is
+// DERIVED, with no lift former: for a : 𝕌ℓ and ℓ ≤ ℓ′,
+// ⌜El a⌝ : 𝕌ℓ′ (lvl-el, lvl-lift, univ-i), and El ⌜El a⌝ ≐ El a
+// (univ-beta). SEMANTICS: the codes of level ℓ are a sub-collection of
+// those of level ℓ+1 (the setoid model's `el` embedding is an
+// inclusion). Cumulativity acts
+// at the ROOT of a type only: a function into 𝕌ℓ is not thereby a
+// function into 𝕌(ℓ + 1) (η-expand it); a context entry at 𝕌ℓ is not one
+// at 𝕌(ℓ + 1).
+
+Γ ⊦ A ≼ ℓ
+------------- (univ-i) // the code of a type, at a level that bounds it
+Γ ⊦ ⌜A⌝ : 𝕌ℓ
+
+Γ ⊦ a : 𝕌ℓ
+------------- (univ-e) // the type that a code codes; ℓ bounds it (lvl-el)
+Γ ⊦ El a type
+
+Γ ⊦ A ≼ ℓ
+-------------------- (univ-beta) // at the code of A in 𝕌ℓ
+Γ ⊦ El ⌜A⌝ ≐ A type
+
+Γ ⊦ a : 𝕌ℓ
+--------------------- (univ-eta)
+Γ ⊦ ⌜El a⌝ ≐ a : 𝕌ℓ
+
+## Substitution
+
+// Substitution in a type (Substitutions). Its clauses at the formers
+// are the SUBSTITUTION convention's; it moves no bound (lvl-sub,
+// Bounds).
+
+Γ₁ ⊦ A type
+σ : Γ₀ ⇒ Γ₁
+--------------------- (ty-sub) // definition
+Γ₀ ⊦ A[σ] type
+
+Γ ⊦ A type
+----------------------- (ty-sub-id) // LEMMA, as el-sub-id
+Γ ⊦ A[id] ≐ A type
+
+Γ₂ ⊦ A type
+σ : Γ₁ ⇒ Γ₂
+τ : Γ₀ ⇒ Γ₁
+--------------------------------------- (ty-sub-comp) // LEMMA, as el-sub-comp
+Γ₀ ⊦ A[σ ∘ τ] ≐ A[σ][τ] type
+
+## Injectivity
+
+// An operation gives the same object at the same inputs. The
+// INJECTIVITY laws — ty-pi-inj, ty-sigma-inj, ty-sum-inj and
+// ty-quot-inj at their formers below, ty-rec-inj, ty-qiit-inj and
+// ty-nu-inj at theirs — say the converse of the type formers: the same
+// type has the same components. They do NOT follow from the rest of
+// the theory — in the plain set-theoretic model (types as sets,
+// function types as sets of graphs) the hypothesis
+// h : Prf (⌜𝟙 → 𝟘⌝ ≡ ⌜ℕ → 𝟘⌝ ∈ 𝕌₀) is satisfiable (both function spaces are
+// the empty set), yet 𝟙 ≐ ℕ is refuted. They are stated so that a type
+// DETERMINES its components — which is what lets a rule leave an input
+// unwritten (Judgements) — and the setoid model validates them all at
+// once: there a type denotes a structural CODE, and these laws are the
+// ordinary injectivity of the code constructors. (The PROP summand is
+// the deliberate exception: its equality is extensional, and it has no
+// injectivity — see THE PROPOSITION LIFT and the prop-cluster note below.)
+// Models that collapse structurally distinct types (the set-theoretic
+// one above) are thereby excluded. A concrete consequence: a context
+// hypothesizing Prf (⌜𝟙 → 𝟘⌝ ≡ ⌜ℕ → 𝟘⌝ ∈ 𝕌₀) is INCONSISTENT (𝟙 ≐ ℕ gives
+// Z ≐ S Z : ℕ via el-one-prop, and a ℕ-elim discriminator into 𝕌₀ turns
+// that into an inhabitant of 𝟘).
+//
+// Notes:
+//  * The codomain/relation components are concluded UNDER the domain —
+//    this is what keeps the rules compatible with empty-domain
+//    collapses (𝟘 → 𝟙 ≐ 𝟘 → ℕ is harmless: under a 𝟘-hypothesis the
+//    component 𝟙 ≐ ℕ is derivable by absurdity anyway).
+//  * Quotient relations are Ω-valued, so the relation components are
+//    compared at Ω, where sameness IS logical equivalence
+//    (code-prop-eq). Quotient type equality therefore coincides with
+//    NuPRL's iff-based one — obtained through structural rules rather
+//    than a bespoke clause. This does not compromise a universe's
+//    structural discipline: it is structural in its FORMERS and
+//    extensional in its element slots (≐ on elements is extensional
+//    via reflection); the Ω-slot in ty-quot is the same pattern, and
+//    the prop summand (THE PROPOSITION LIFT) the same pattern once more.
+//  * class stays NON-injective: class a ≐ class b : A / R does not
+//    entail a ≐ b — that is the entire point of quotients.
+//  * The PROP cluster (the types Prf p; Ω's formers are ∥-∥ and ≡)
+//    has NO injectivity rules at its formers: Ω is the anti-structural
+//    universe, compared by inhabitation alone (see the Ω block in the
+//    element rules) — a property of each universe's own equality on
+//    the prop summand. Prf itself IS injective (prop-restrict), which
+//    returns only the propositions, compared at Ω. Equality is
+//    Ω-VALUED, so it
+//    inherits this: there is no eq-injectivity — code-prop-eq makes
+//    (Z ≡ Z ∈ ℕ) ≐ (S Z ≡ S Z ∈ ℕ) : Ω (both true), while the
+//    endpoint equalities Z ≐ S Z are refutable.
+//  * No-confusion (a Π-type is never equal to ℕ, a Σ-type, ...) is NOT
+//    expressible as a rule of this positive inference system, and in
+//    inconsistent contexts it is false. It remains a meta-property of
+//    consistent contexts, inherited from the meta's no-confusion for
+//    the code universes.
+//  * S-injectivity and pair-injectivity need no rules: they are already
+//    derivable (apply a ℕ-elim predecessor, respectively the
+//    projections, to both sides). Ditto inj₁/inj₂-injectivity and -disjointness:
+//    injectivity by a ⊎-elim retraction at constant motive A whose
+//    right case returns a fixed default (the compared element itself
+//    serves), disjointness by a ⊎-elim discriminator at constant
+//    motive ℕ (Z left, S Z right) followed by the standard Z ≐ S Z
+//    refutation. The TYPE former ⊎ is injective by rule (ty-sum-inj),
+//    like every other structural former.
+
+# Elements
+
+## Variables
+
+// Γ‖ₙ, the type of ☐ₙ in Γ: the (n+1)-th entry from the right,
+// weakened to Γ — DEFINED by its two clauses, ALONGSIDE the objects
+// (DEFINITIONS, conventions) and not after them: el-var, which
+// generates elements, cites it. It is a function of Γ and of n IN
+// RANGE, n < |Γ|: n is below the length of Γ, the number of its
+// extensions (contexts that are the same have the same length).
+
+n < |Γ|
+------------- (ty-lookup) // definition
+Γ ⊦ Γ‖ₙ type
+
+Γ ⊦ A type
+------------------------------ (ty-lookup-zero) // clause
+Γ ▷ A ⊦ (Γ ▷ A)‖₀ ≐ A[↑] type
+
+n < |Γ|
+Γ ⊦ A type
+---------------------------------- (ty-lookup-suc) // clause
+Γ ▷ A ⊦ (Γ ▷ A)‖ₙ₊₁ ≐ Γ‖ₙ[↑] type
+
+n < |Γ|
+------------------ (el-var)
+Γ ⊦ ☐ₙ : Γ‖ₙ
+
+## Signature references
+
+// A reference x[σ] is a LEAF, like a variable: an entry of Σ at an
+// instance of its context. A DEFINED entry is its definiens
+// (el-sig-beta); a DECLARED one is a new generator of the space.
+
+(Γ ⊦ x ≔ a : A) ∈ Σ
+σ : Θ ⇒ Γ
+------------------------ (el-sig-var)
+Σ Θ ⊦ x[σ] : A[σ]
+
+(Γ ⊦ x ≔ a : A) ∈ Σ
+σ : Θ ⇒ Γ
+------------------------------ (el-sig-beta)
+Σ Θ ⊦ x[σ] ≐ a[σ] : A[σ]
+
+(Γ ⊦ x : A) ∈ Σ
+σ : Θ ⇒ Γ
+--------------------- (el-sig-decl)
+Σ Θ ⊦ x[σ] : A[σ]
+
+(Γ ⊦ x ≔ a : A) ∈ Σ
+ρ : Γ₁ ⇒ Γ
+σ : Γ₀ ⇒ Γ₁
+---------------------------------------------- (el-sub-sig-var) // clause of substitution, at the leaf
+Σ Γ₀ ⊦ x[ρ][σ] ≐ x[ρ ∘ σ] : A[ρ ∘ σ]
+
+(Γ ⊦ x : A) ∈ Σ
+ρ : Γ₁ ⇒ Γ
+σ : Γ₀ ⇒ Γ₁
+---------------------------------------------- (el-sub-sig-decl) // clause of substitution, at the leaf
+Σ Γ₀ ⊦ x[ρ][σ] ≐ x[ρ ∘ σ] : A[ρ ∘ σ]
+
+## Substitution
+
+// Substitution in an element (Substitutions): el-sub is its form, the
+// clauses at the operations are the SUBSTITUTION convention's, and the
+// clauses at a variable are var-sub-hit and var-sub-miss — σ's element
+// for that variable.
+
+Γ₁ ⊦ t : A
+σ : Γ₀ ⇒ Γ₁
+--------------------- (el-sub) // definition
+Γ₀ ⊦ t[σ] : A[σ]
+
+Γ ⊦ t : A
+----------------------- (el-sub-id) // LEMMA, by induction on how t is generated
+Γ ⊦ t[id] ≐ t : A       //   (at a variable: sub-wk-iter-ext, then var-sub-hit and var-sub-miss)
+
+Γ₂ ⊦ t : A
+σ : Γ₁ ⇒ Γ₂
+τ : Γ₀ ⇒ Γ₁
+--------------------------------------- (el-sub-comp) // LEMMA, likewise (at a variable: sub-ext-post)
+Γ₀ ⊦ t[σ ∘ τ] ≐ t[σ][τ] : A[σ][τ]
+
+Γ ⊦ A type
+σ : Θ ⇒ Γ
+Θ ⊦ t : A[σ]
+------------------------------- (var-sub-hit)   // clause of substitution, at the leaf
+Θ ⊦ ☐₀[σ, t] ≐ t : A[σ]
+
+Γ ⊦ A type
+n < |Γ|
+σ : Θ ⇒ Γ
+Θ ⊦ t : A[σ]
+--------------------------------------- (var-sub-miss)   // clause of substitution, at the leaf
+Θ ⊦ ☐ₙ₊₁[σ, t] ≐ ☐ₙ[σ] : Γ‖ₙ[σ]
+
+n < |Γ|
+Γ ⊦ A type
+----------------------------------- (var-sub-wk) // LEMMA, by induction on n: sub-wk-iter-ext, then var-sub-hit or var-sub-miss
+Γ ▷ A ⊦ ☐ₙ[↑] ≐ ☐ₙ₊₁ : Γ‖ₙ[↑]
+
+# Telescopes
+
+// A telescope Δ over Γ is a list of types, each over the ones before
+// it; Γ ⊦ Δ ≼ ℓ says that ℓ bounds every entry (Bounds).
+
+Γ ctx
+--------------- (tel-empty)
+Γ ⊦ ε tel
+
+Γ ▷ A ⊦ Δ tel
+------------------- (tel-ext)
+Γ ⊦ A ◁ Δ tel
+
+Γ ⊦ Δ tel
+σ : Ξ ⇒ Γ
+------------------- (tel-sub) // definition: substitution, entry by entry (SUBSTITUTION)
+Ξ ⊦ Δ[σ] tel
+
+// A context extended by a telescope, and the weakening over it: both
+// DEFINED by recursion on the telescope.
+
+Γ ⊦ Δ tel
+----------- (ctx-tel) // definition
+Γ · Δ ctx
+
+Γ ctx
+--------------- (ctx-tel-empty) // clause
+Γ · ε ≐ Γ ctx
+
+Γ ⊦ A ◁ Δ tel
+----------------------------- (ctx-tel-ext) // clause
+Γ · (A ◁ Δ) ≐ (Γ ▷ A) · Δ ctx
+
+Γ ⊦ Δ tel
+---------------- (sub-wk-tel) // definition
+↑Δ : Γ · Δ ⇒ Γ
+
+Γ ctx
+------------------ (sub-wk-tel-empty) // clause
+↑ε ≐ id : Γ ⇒ Γ
+
+Γ ⊦ A ◁ Δ tel
+------------------------------------- (sub-wk-tel-ext) // clause
+↑(A ◁ Δ) ≐ ↑ ∘ ↑Δ : (Γ ▷ A) · Δ ⇒ Γ
+
+## Operations on telescopes
+
+// A substitution lifted along a telescope σ · Δ, the snoc Δ ▷ B, the
+// iterated Π Δ → B with its λ Δ. t, and application to a spine. Each
+// is DEFINED by recursion on the telescope: the first rule of a group
+// gives its form, the next two are its clauses.
+
+Γ₁ ⊦ Δ tel
+σ : Γ₀ ⇒ Γ₁
+--------------------------
+σ · Δ : Γ₀ · Δ[σ] ⇒ Γ₁ · Δ
+
+σ : Γ₀ ⇒ Γ₁
+-------------------
+σ · ε ≐ σ : Γ₀ ⇒ Γ₁
+
+Γ₁ ⊦ A ◁ Δ tel
+σ : Γ₀ ⇒ Γ₁
+-----------------------------------------------------------------
+σ · (A ◁ Δ) ≐ (σ ▷ A) · Δ : (Γ₀ ▷ A[σ]) · Δ[σ ▷ A] ⇒ (Γ₁ ▷ A) · Δ
+
+Γ ⊦ Δ tel
+Γ · Δ ⊦ B type
+--------------
+Γ ⊦ Δ ▷ B tel
+
+Γ ⊦ B type
+---------------------
+Γ ⊦ ε ▷ B ≐ B ◁ ε tel
+
+Γ ⊦ A ◁ Δ tel
+(Γ ▷ A) · Δ ⊦ B type
+---------------------------------
+Γ ⊦ (A ◁ Δ) ▷ B ≐ A ◁ (Δ ▷ B) tel
+
+Γ ⊦ Δ tel
+Γ · Δ ⊦ B type
+Γ ⊦ ē : Δ
+Γ ⊦ t : B[id, ē]
+--------------------
+Γ ⊦ ē, t : Δ ▷ B
+
+Γ ⊦ B type
+Γ ⊦ t : B
+-----------------------
+Γ ⊦ ·, t ≐ t, · : B ◁ ε
+
+Γ ⊦ A ◁ Δ tel
+(Γ ▷ A) · Δ ⊦ B type
+Γ ⊦ e : A
+Γ ⊦ ē : Δ[id, e]
+Γ ⊦ t : B[(id, e) · Δ][id, ē]
+---------------------------------------
+Γ ⊦ (e, ē), t ≐ e, (ē, t) : A ◁ (Δ ▷ B)
+
+Γ ⊦ Δ tel
+Γ · Δ ⊦ B type
+--------------
+Γ ⊦ Δ → B type
+
+Γ ⊦ B type
+-----------------
+Γ ⊦ ε → B ≐ B type
+
+Γ ⊦ A ◁ Δ tel
+(Γ ▷ A) · Δ ⊦ B type
+----------------------------------
+Γ ⊦ (A ◁ Δ) → B ≐ A → Δ → B type
+
+Γ ⊦ Δ tel      Γ · Δ ⊦ t : B      // iterated λ
+------------------------------
+Γ ⊦ λ Δ. t : Δ → B
+
+Γ ⊦ t : B
+------------------
+Γ ⊦ λ ε. t ≐ t : B
+
+Γ ⊦ A ◁ Δ tel      (Γ ▷ A) · Δ ⊦ t : B
+------------------------------------------
+Γ ⊦ λ (A ◁ Δ). t ≐ λ (λ Δ. t) : A → Δ → B
+
+Γ ⊦ f : Δ → B      Γ ⊦ ē : Δ
+----------------------------      // application to a spine
+Γ ⊦ f ē : B[id, ē]
+
+Γ ⊦ f : ε → B
+-----------------------
+Γ ⊦ f · ≐ f : B
+
+Γ ⊦ f : (A ◁ Δ) → B      Γ ⊦ e, ē : A ◁ Δ
+-----------------------------------------------------
+Γ ⊦ f (e, ē) ≐ (f e) ē : B[id, e, ē]
+
+# Spines
+
+Γ ctx
+------------- (sp-empty)
+Γ ⊦ · : ε
+
+Γ ▷ A ⊦ Δ tel
+Γ ⊦ e : A
+Γ ⊦ ē : Δ[id, e]
+---------------------- (sp-ext)
+Γ ⊦ (e, ē) : A ◁ Δ
+
+Γ₁ ⊦ ē : Δ
+σ : Γ₀ ⇒ Γ₁
+--------------------- (sp-sub) // definition: substitution, element by element (SUBSTITUTION)
+Γ₀ ⊦ ē[σ] : Δ[σ]
+
+Γ ⊦ ē : Δ
+------------------------ (sp-eta)   // LEMMA: a spine is the spine of its
+Γ ⊦ ē ≐ ☐(Δ)[id, ē] : Δ            //   components — by induction on how ē is
+                                   //   generated; at 𝒮-elim, el-qiit-eta
+
+## Operations on spines
+
+// A substitution extended by a spine, and the spine of a telescope's
+// variables: the plumbing of the QIIT readings (Γ · Δ and ↑Δ are in
+// Telescopes). Both are DEFINED by recursion on the telescope.
+
+//   (⇛ is the ToS's Π, NOT Nova's →. The variable discipline is
+//   NAMELESS, like Nova's own: ⬡ᵢ counts inductive binders and context
+//   entries ONLY — ToS variables are ORTHOGONAL to Nova's ☐ᵢ, and the
+//   two calculi never touch each other's variables. In examples, named
+//   binders (x : A) ⇛ …, (𝕧 : El 𝕥) ⇛ … and named entries are DISPLAY
+//   SUGAR for the indexed core. There is no inductive λ: terms of
+//   inductive-Π type arise only as partial applications, which is all
+//   signatures need.)
+//
+// Strict positivity and externality are GRAMMATICAL, by two features
+// working together. First, Π domains are only Nova types or El-codes —
+// U and Π-types never occur left of a ⇛. Second, the two Π's bind into
+// DIFFERENT ZONES of the dual-zone judgements below: an external
+// binder grows the NOVA zone Γ, an inductive binder the ToS zone Φ;
+// Nova types are typed over Γ alone, so they cannot mention an
+// inductive variable — sort-free automatically, with no projection and
+// no side condition.
+//
+// Entry classification, by the END of the entry's type (𝔄ᵉ, Arity
+// and end; every qiit-type ends in U or El, so the classification is
+// exhaustive — there are no other entry forms to exclude):
+//     … ⇛ U               a SORT (its Πs are the index arity)
+//     … ⇛ El (𝕤 ī)        a POINT constructor into sort 𝕤
+//     … ⇛ El (𝕝 ≡ 𝕣)      an EQUATION constructor (imposes 𝕝 ≐ 𝕣)
+//
+// THE READING ⟦·⟧ interprets checked ToS syntax as Nova syntax over
+// the ALGEBRA CONTEXT Γ·⟦Φ⟧ — a signature as a telescope, its entries
+// as the telescope's variables; the ToS system itself never reads.
+//
+σ : Γ ⇒ Ξ
+Ξ ⊦ Δ tel
+Γ ⊦ ē : Δ[σ]
+----------------- (sub-ext-sp) // definition
+σ , ē : Γ ⇒ Ξ · Δ
+
+σ : Γ ⇒ Ξ
+----------------- (sub-ext-sp-empty) // clause
+σ , · ≐ σ : Γ ⇒ Ξ
+
+σ : Γ ⇒ Ξ
+Ξ ⊦ A type
+Ξ ▷ A ⊦ Δ tel
+Γ ⊦ e : A[σ]
+Γ ⊦ ē : Δ[σ, e]
+---------------------------------------- (sub-ext-sp-ext) // clause
+σ , (e, ē) ≐ (σ, e), ē : Γ ⇒ (Ξ ▷ A) · Δ
+
+Γ ⊦ Δ tel
+-------------------- (sp-var) // definition
+Γ · Δ ⊦ ☐(Δ) : Δ[↑Δ]
+
+Γ ctx
+-------------------- (sp-var-empty) // clause
+Γ ⊦ ☐(ε) ≐ · : ε
+
+Γ ⊦ A type
+Γ ▷ A ⊦ Δ tel
+--------------------------------------------------------- (sp-var-ext) // clause
+(Γ ▷ A) · Δ ⊦ ☐(A ◁ Δ) ≐ ☐₀[↑Δ], ☐(Δ) : (A ◁ Δ)[↑(A ◁ Δ)]
+
+# 𝟘 and 𝟙
+
+Γ ctx
+------------ (ty-zero)
+Γ ⊦ 𝟘 type
+
+Γ ctx
+------------ (ty-one)
+Γ ⊦ 𝟙 type
+
+Γ ⊦ A type
+Γ ⊦ t : 𝟘
+-------------------- (el-zero-e)
+Γ ⊦ 𝟘-elim t : A
+
+// Under an element of 𝟘 any two objects of a space are the same, so
+// 𝟘-elim does not depend on its argument.
+
+Γ ⊦ A type
+Γ ⊦ t₀ : 𝟘
+Γ ⊦ t₁ : 𝟘
+------------------------------------ (el-zero-e-cong) // LEMMA: el-zero-e at the
+Γ ⊦ 𝟘-elim t₀ ≐ 𝟘-elim t₁ : A                         //   equation's Prf, then
+                                                      //   el-reflect
+
+Γ ⊦ t₀ : 𝟘
+Γ ⊦ t₁ : 𝟘
+------------------- (el-zero-prop)
+Γ ⊦ t₀ ≐ t₁ : 𝟘
+
+Γ ctx
+-------------- (el-one-i)
+Γ ⊦ () : 𝟙
+
+Γ ⊦ t₀ : 𝟙
+Γ ⊦ t₁ : 𝟙
+------------------- (el-one-prop)
+Γ ⊦ t₀ ≐ t₁ : 𝟙
+
+# ℕ
+
+Γ ctx
+------------ (ty-nat)
+Γ ⊦ ℕ type
+
+Γ ctx
+------------- (el-nat-z)
+Γ ⊦ Z : ℕ
+
+Γ ⊦ t : ℕ
+--------------- (el-nat-s)
+Γ ⊦ S t : ℕ
+
+Γ ▷ ℕ ⊦ A type
+Γ ⊦ z : A[id, Z]
+Γ ▷ ℕ ▷ A ⊦ s : A[↑ ∘ ↑, S ☐₁]
+Γ ⊦ t : ℕ
+-------------------------------- (el-nat-e) // motive A
+Γ ⊦ ℕ-elim z s t : A[id, t]
+
+Γ ▷ ℕ ⊦ A type
+Γ ⊦ z : A[id, Z]
+Γ ▷ ℕ ▷ A ⊦ s : A[↑ ∘ ↑, S ☐₁]
+------------------------------------ (el-nat-beta-z)
+Γ ⊦ ℕ-elim z s Z ≐ z : A[id, Z]
+
+Γ ▷ ℕ ⊦ A type
+Γ ⊦ z : A[id, Z]
+Γ ▷ ℕ ▷ A ⊦ s : A[↑ ∘ ↑, S ☐₁]
+Γ ⊦ t : ℕ
+--------------------------------------------------------------- (el-nat-beta-s)
+Γ ⊦ ℕ-elim z s (S t) ≐ s[id, t, ℕ-elim z s t] : A[id, S t]
+
+Γ ▷ ℕ ⊦ A type
+Γ ▷ ℕ ⊦ f₀ : A
+Γ ▷ ℕ ⊦ f₁ : A
+Γ ⊦ z : A[id, Z]
+Γ ▷ ℕ ▷ A ⊦ s : A[↑ ∘ ↑, S ☐₁]
+Γ ⊦ f₀[id, Z] ≐ f₁[id, Z] : A[id, Z]
+Γ ▷ ℕ ⊦ f₀[↑, S ☐₀] ≐ s[id, f₀] : A[↑, S ☐₀]
+Γ ▷ ℕ ⊦ f₁[↑, S ☐₀] ≐ s[id, f₁] : A[↑, S ☐₀]
+Γ ⊦ t : ℕ
+------------------------------------------------- (el-nat-eta) // motive A
+Γ ⊦ f₀[id, t] ≐ f₁[id, t] : A[id, t]              // NOTE: essentially elimination into equality in A
+
+// Corollary: f₀[id, t] ≐ ℕ-elim z s t ≐ f₁[id, t] : A[id, t]
+
+# Π
+
+Γ ▷ A ⊦ B type
+------------------ (ty-pi)
+Γ ⊦ A → B type
+
+Γ ▷ A ⊦ f : B
+---------------------- (el-pi-i)
+Γ ⊦ λ f : A → B
+
+Γ ⊦ f : A → B
+Γ ⊦ e : A
+------------------------ (el-pi-e)
+Γ ⊦ f e : B[id, e]
+
+Γ ▷ A ⊦ f : B
+Γ ⊦ e : A
+--------------------------------------- (el-pi-beta)
+Γ ⊦ (λ f) e ≐ f[id, e] : B[id, e]
+
+// Uniqueness (η), in the two-candidate form every other former's η
+// takes (el-nat-eta's style): two functions that agree at the generic
+// argument are the same. The single-candidate form λ (f[↑] ☐₀) ≐ f is
+// the instance g₀ ≔ λ (g₁[↑] ☐₀), whose premise holds by el-pi-beta,
+// and it gives the two-candidate form back, λ being an operation:
+// g₀ ≐ λ (g₀[↑] ☐₀) ≐ λ (g₁[↑] ☐₀) ≐ g₁. Together el-pi-beta and
+// el-pi-eta say that el-pi-i and application at the generic argument
+// are MUTUALLY INVERSE: the elements of A → B over Γ are the elements
+// of B over Γ ▷ A.
+
+Γ ⊦ g₀ : A → B
+Γ ⊦ g₁ : A → B
+Γ ▷ A ⊦ g₀[↑] ☐₀ ≐ g₁[↑] ☐₀ : B
+--------------------------------- (el-pi-eta)
+Γ ⊦ g₀ ≐ g₁ : A → B
+
+// let — the local DEFINITION: the body is typed under TWO binders,
+// the definiens' value and a proof of its UNFOLDING EQUATION, so inside b the
+// definiendum IS its definiens — el-reflect on ☐₀ gives
+// ☐₁ ≐ a[↑ ∘ ↑] : A[↑ ∘ ↑]. This is a definition-carrying context
+// discipline (Γ ▷ (x ≔ a : A)) with NO new context former:
+// extensionally a definition IS a variable plus a proof of its
+// unfolding equation — the same degeneration that collapses the QIIT
+// coherence tower. el-let-beta unfolds the whole expression to the
+// instantiated body, the ⋆ typed by el-eq-i at the reflexive
+// instance a ≡ a, so a let and its unfolding are interchangeable
+// everywhere. NOT a type former — nothing is introduced or
+// eliminated, hence no eta and no injectivity — and DEFINED: el-let
+// gives its form and el-let-beta is its one clause (the same object
+// as ((λ (λ b)) a) ⋆, by two el-pi-beta steps). It is displayed so
+// that a local definition reads as one, not as its λ-plumbing. A body
+// that ignores the equation just weakens past ☐₀ — the "weak"
+// (opaque-binder) let is the special case.
+
+Γ ⊦ a : A
+Γ ▷ A ▷ Prf (☐₀ ≡ a[↑] ∈ A[↑]) ⊦ b : B
+------------------------------------------ (el-let) // definition
+Γ ⊦ let a b : B[id, a, ⋆]
+
+Γ ⊦ a : A
+Γ ▷ A ▷ Prf (☐₀ ≡ a[↑] ∈ A[↑]) ⊦ b : B
+---------------------------------------------- (el-let-beta) // clause
+Γ ⊦ let a b ≐ b[id, a, ⋆] : B[id, a, ⋆]
+
+Γ ⊦ A₀ → B₀ ≐ A₁ → B₁ type
+------------------------------ (ty-pi-inj)
+Γ ⊦ A₀ ≐ A₁ type
+Γ ▷ A₁ ⊦ B₀ ≐ B₁ type
+
+# Σ
+
+Γ ▷ A ⊦ B type
+------------------ (ty-sigma)
+Γ ⊦ A × B type
+
+Γ ▷ A ⊦ B type
+Γ ⊦ a : A
+Γ ⊦ b : B[id, a]
+---------------------- (el-sigma-i)
+Γ ⊦ (a , b) : A × B
+
+Γ ⊦ t : A × B
+------------------- (el-sigma-e₁)
+Γ ⊦ t .π₁ : A
+
+Γ ⊦ t : A × B
+------------------------------ (el-sigma-e₂)
+Γ ⊦ t .π₂ : B[id, t .π₁]
+
+Γ ▷ A ⊦ B type
+Γ ⊦ a : A
+Γ ⊦ b : B[id, a]
+----------------------------- (el-sigma-beta₁)
+Γ ⊦ (a, b) .π₁ ≐ a : A
+
+Γ ▷ A ⊦ B type
+Γ ⊦ a : A
+Γ ⊦ b : B[id, a]
+------------------------------------ (el-sigma-beta₂)
+Γ ⊦ (a, b) .π₂ ≐ b : B[id, a]
+
+Γ ⊦ t : A × B
+------------------------------------ (el-sigma-eta)
+Γ ⊦ (t .π₁ , t .π₂) ≐ t : A × B
+
+Γ ⊦ A₀ × B₀ ≐ A₁ × B₁ type
+------------------------------ (ty-sigma-inj)
+Γ ⊦ A₀ ≐ A₁ type
+Γ ▷ A₁ ⊦ B₀ ≐ B₁ type
+
+# ⊎
+
+Γ ⊦ A type
+Γ ⊦ B type
+------------------ (ty-sum)     // non-dependent: B over Γ, not Γ ▷ A
+Γ ⊦ A ⊎ B type
+
+Γ ⊦ B type
+Γ ⊦ a : A
+------------------------ (el-sum-i₁)
+Γ ⊦ inj₁ a : A ⊎ B
+
+Γ ⊦ A type
+Γ ⊦ b : B
+------------------------ (el-sum-i₂)
+Γ ⊦ inj₂ b : A ⊎ B
+
+Γ ▷ A ⊎ B ⊦ C type
+Γ ▷ A ⊦ u : C[↑, inj₁ ☐₀]
+Γ ▷ B ⊦ v : C[↑, inj₂ ☐₀]
+Γ ⊦ t : A ⊎ B
+---------------------------------- (el-sum-e) // motive C
+Γ ⊦ ⊎-elim u v t : C[id, t]
+
+Γ ▷ A ⊎ B ⊦ C type
+Γ ▷ A ⊦ u : C[↑, inj₁ ☐₀]
+Γ ▷ B ⊦ v : C[↑, inj₂ ☐₀]
+Γ ⊦ a : A
+------------------------------------------------------------ (el-sum-beta₁)
+Γ ⊦ ⊎-elim u v (inj₁ a) ≐ u[id, a] : C[id, inj₁ a]
+
+Γ ▷ A ⊎ B ⊦ C type
+Γ ▷ A ⊦ u : C[↑, inj₁ ☐₀]
+Γ ▷ B ⊦ v : C[↑, inj₂ ☐₀]
+Γ ⊦ b : B
+------------------------------------------------------------ (el-sum-beta₂)
+Γ ⊦ ⊎-elim u v (inj₂ b) ≐ v[id, b] : C[id, inj₂ b]
+
+Γ ▷ A ⊎ B ⊦ C type
+Γ ▷ A ⊎ B ⊦ g : C
+Γ ▷ A ⊦ u : C[↑, inj₁ ☐₀]
+Γ ▷ B ⊦ v : C[↑, inj₂ ☐₀]
+Γ ▷ A ⊦ g[↑, inj₁ ☐₀] ≐ u : C[↑, inj₁ ☐₀]
+Γ ▷ B ⊦ g[↑, inj₂ ☐₀] ≐ v : C[↑, inj₂ ☐₀]
+Γ ⊦ t : A ⊎ B
+------------------------------------------------- (el-sum-eta) // motive C
+Γ ⊦ g[id, t] ≐ ⊎-elim u v t : C[id, t]
+
+// Corollary (two-candidate form, as at ℕ): two maps out of A ⊎ B that
+// agree on both injections are equal — chain el-sum-eta through the
+// eliminator they both equal.
+
+Γ ⊦ A₀ ⊎ B₀ ≐ A₁ ⊎ B₁ type
+------------------------------ (ty-sum-inj)   // non-dependent: both
+Γ ⊦ A₀ ≐ A₁ type                              //   components over Γ
+Γ ⊦ B₀ ≐ B₁ type
+
+# Quotients
+
+Γ ▷ A ▷ A[↑] ⊦ R : Ω
+--------------------- (ty-quot)   // the relation slot is Ω, whatever bounds A
+Γ ⊦ A / R type
+
+Γ ▷ A ▷ A[↑] ⊦ R : Ω
+Γ ⊦ a : A
+------------------------- (el-quot-i)
+Γ ⊦ class a : A / R
+
+Γ ▷ A ▷ A[↑] ⊦ R : Ω
+Γ ⊦ a : A
+Γ ⊦ b : A
+Γ ⊦ r : Prf R[id, a, b]
+------------------------------------ (el-quot-eq) // R-related elements have the same class
+Γ ⊦ class a ≐ class b : A / R
+
+Γ ▷ (A / R) ⊦ B type
+Γ ▷ A ⊦ f : B[↑, class ☐₀]
+Γ ▷ A ▷ A[↑] ▷ Prf R ⊦ f[↑ ∘ ↑ ∘ ↑, ☐₂] ≐ f[↑ ∘ ↑ ∘ ↑, ☐₁] : B[↑ ∘ ↑ ∘ ↑, class ☐₂]
+Γ ⊦ q : A / R
+------------------------------------ (el-quot-e) // motive B
+Γ ⊦ quot-elim f q : B[id, q]
+
+Γ ▷ (A / R) ⊦ B type
+Γ ▷ A ⊦ f : B[↑, class ☐₀]
+Γ ▷ A ▷ A[↑] ▷ Prf R ⊦ f[↑ ∘ ↑ ∘ ↑, ☐₂] ≐ f[↑ ∘ ↑ ∘ ↑, ☐₁] : B[↑ ∘ ↑ ∘ ↑, class ☐₂]
+Γ ⊦ a : A
+------------------------------------------------------------ (el-quot-beta)
+Γ ⊦ quot-elim f (class a) ≐ f[id, a] : B[id, class a]
+
+Γ ▷ (A / R) ⊦ B type
+Γ ▷ (A / R) ⊦ g : B
+Γ ▷ A ⊦ f : B[↑, class ☐₀]
+Γ ▷ A ▷ A[↑] ▷ Prf R ⊦ f[↑ ∘ ↑ ∘ ↑, ☐₂] ≐ f[↑ ∘ ↑ ∘ ↑, ☐₁] : B[↑ ∘ ↑ ∘ ↑, class ☐₂]
+Γ ▷ A ⊦ g[↑, class ☐₀] ≐ f : B[↑, class ☐₀]
+Γ ⊦ q : A / R
+---------------------------------------------- (el-quot-eta) // motive B
+Γ ⊦ g[id, q] ≐ quot-elim f q : B[id, q]
+
+// el-quot-eq HAS NO CONVERSE at R: the relation slot is arbitrary while
+// sameness is an equivalence, so sameness of classes is R's equivalence
+// closure and nothing less. What IS recovered from class a ≐ class b — R⁺, exactly,
+// and R itself when R is an equivalence — is EFFECTIVITY, derived in the
+// Ω block below (Consequences for quotients, item 2); it needs Ω as a
+// quot-elim motive, which is why B ranges over TYPES here and Ω is one
+// (ty-prop).
+
+Γ ⊦ A₀ / R₀ ≐ A₁ / R₁ type
+--------------------------------- (ty-quot-inj)
+Γ ⊦ A₀ ≐ A₁ type
+Γ ▷ A₁ ▷ A₁[↑] ⊦ R₀ ≐ R₁ : Ω
+
+# Ω: the propositions
+
+Γ ctx
+------------ (ty-prop) // bounded by 1 and NOT by 0: no ⌜Ω⌝ : 𝕌₀ — see THE TOWER
+Γ ⊦ Ω type
+
+// Ω is the universe of mere propositions, below the tower's bottom
+// (⌜Ω⌝ : 𝕌₁, THE TOWER); an element of Ω is a PROPOSITION. Its equality
+// discipline is the mirror image of the structural universes'.
+// Structural types are the same when their components are
+// (Injectivity, under Types); propositions are the same when they are
+// EQUI-TRUE (code-prop-eq). Each discipline is sound only on
+// its own cluster, and the two COEXIST at every 𝕌ℓ on disjoint
+// clusters (THE PROPOSITION LIFT: a proposition's type of proofs has a
+// 𝕌₀ code; Ω itself has a 𝕌₁ code and never a 𝕌₀ code; no rule crosses the clusters,
+// and there is no Ω analogue of any inj rule).
+//
+// PROPOSITIONAL EQUALITY LIVES HERE: (a₀ ≡ a₁ ∈ A) is an ELEMENT of
+// Ω, not a type (the OTT design — observational equality in a
+// definitionally irrelevant Prop). What this buys, and what it
+// forfeits:
+//  * Proof irrelevance is inherited from el-prf-prop — no separate
+//    η-rule at ≡ is needed, and equality hypotheses never carry data.
+//  * A true proposition has ONE proof, ⋆. Mutually implied
+//    propositions are the same proposition (code-prop-eq), hence have
+//    the same type of proofs (Prf is an operation): the proofs of every
+//    true proposition are the type Prf ∥𝟙∥, whose one element is ⋆
+//    (el-squash-i, el-prf-prop).
+//  * A is an ARBITRARY type, the universes included: equality props
+//    exist between types, (⌜A⌝ ≡ ⌜B⌝ ∈ 𝕌ℓ) : Ω — TYPE EQUALITY IS A
+//    PROPOSITION, at every level, reflection-complete exactly like
+//    element equality (el-eq-i, el-reflect at 𝕌ℓ, and the bridge).
+//  * Ω-positions take equations directly — quotient relations need no
+//    squash (ℕ × ℕ / (p q. p .π₁ + q .π₂ ≡ p .π₂ + q .π₁ ∈ ℕ)), and
+//    the squashed-equality connective below is subsumed.
+//  * NO injectivity, inherited from Ω's discipline; but its type of
+//    proofs has a 𝕌₀-code, by prop-lift, so equational content IS
+//    storable in a small type directly — a Σ over a Prf, a positivity witness with its
+//    modulus — with the extensional equality of the prop cluster
+//    riding along (what the prf-code quotient trick below
+//    manufactures, the lift gives directly).
+//
+// Notes:
+//  * Proof irrelevance is FORCED, not chosen: mutually implied
+//    propositions have one type of proofs, so a proposition cannot
+//    expose the proofs that were squashed — its one proof is ⋆ (cf.
+//    NuPRL's Ax).
+//    Consequently Prf ∥A∥ is not the type A, and ∥−∥ is NOT injective:
+//    ∥𝟙∥ ≐ (Z ≡ Z ∈ ℕ) : Ω holds by code-prop-eq, while 𝟙 and ℕ are
+//    different types. Squash's idempotence is a LEMMA
+//    (code-squash-idem).
+//  * Squash is the only way in: ∥-∥ takes an arbitrary TYPE, not a
+//    𝕌-code, so the connectives are signature definitions, not rules —
+//      ⊤ ≔ ∥𝟙∥,  ⊥ ≔ ∥𝟘∥,  p ∧ q ≔ ∥Prf p × Prf q[↑]∥,
+//      p ⊃ q ≔ ∥Prf p → Prf q[↑]∥,  ∀ over A ≔ ∥A → Prf p∥,
+//      ∃ over A ≔ ∥A × Prf p∥
+//    (a prop stands in a domain or a component as its type of proofs —
+//    prop-lift)
+//    — equality (≡) is the one PRIMITIVE prop beside ∥-∥ (squashing
+//    it again is redundant by code-squash-idem). Every other definable
+//    prop is ∥-∥-headed, so the eliminators below lose no generality;
+//    derived intro/elim principles come from el-squash-i /
+//    el-squash-e-* over the underlying former.
+//  * Elimination goes only into equations and props: a squashed
+//    hypothesis may be unsquashed exactly when the goal cannot
+//    observe WHICH proof was used — equational goals (sameness
+//    consults no proof) and propositional goals (the proof is ⋆ either
+//    way). With ≡ Ω-valued, el-squash-e-eq is a LEMMA: equality props
+//    exist at every type (large included), so el-eq-i under the
+//    binder, el-squash-e-prf and el-reflect give it. There is
+//    deliberately NO eliminator into arbitrary types — el-prf-prop
+//    would force it constant, and it would refute witness
+//    irrelevance in the model.
+//  * IMPREDICATIVITY. ∥-∥ squashes arbitrary types of every level,
+//    including quantifications over Ω itself and over any 𝕌ℓ. This is sound
+//    because the candidate denotations of props form a FIXED
+//    two-point lattice — the empty and the unit subsingleton setoid —
+//    that does not grow with the quantification domain: a universally
+//    quantified prop is an infimum in that lattice, witnessed
+//    uniformly by ⋆ (precedent: the proof-irrelevant setoid models,
+//    where Prop is exactly this lattice; the PER models of CC ran the
+//    same argument with realizers). The
+//    restrictions above are the license for this; each blocks a known
+//    paradox:
+//      - proof irrelevance blocks Girard/Hurkens: nothing can be
+//        stored in a prop and retrieved for diagonalization (in
+//        particular, Church encodings through Ω are sterile — no
+//        data can be smuggled past the size restrictions);
+//      - no elimination into arbitrary types blocks unique choice /
+//        description, and with it the quotient+choice collapses
+//        (Chicli–Pottier–Simpson);
+//      - no 𝕌₀-code for Ω ITSELF blocks Reynolds/Cantor: A → Ω is
+//        one level above A, so no type contains its own powerset.
+//        Individual propositions HAVE 𝕌₀ codes (⌜Prf p⌝, prop-lift), and that
+//        is harmless — it holds up to iff without the lift:
+//        with Id the QIIT identity family over a small carrier
+//        (Id : (x y : a) ⇛ U ; refl : (x : a) ⇛ El (Id x x)), take
+//        prf r ≔ Id (ℕ / r̂) (class Z) (class (S Z)), a 𝕌₀-code whose
+//        decoding is inhabited iff r — el-quot-eq plus el-qiit-intro
+//        one way, effectivity along (x ≡ y ∈ ℕ) ∨ r plus qiit
+//        elimination the other. So the load-bearing prohibition was
+//        never on propositions, only on their universe: propositions
+//        and powersets embed into the codes of some 𝕌ℓ, never into
+//        the elements of a small type — quotient elements cannot
+//        store a proposition (coherence forces eliminators out of
+//        𝟙/r̂-style types constant), and a universe is never at its
+//        own level. Equality props have 𝕌₀ codes like every
+//        proposition; what they store is ⋆.
+//    Payoff: least relations by intersection — e.g. an equivalence
+//    closure r⁺ of an arbitrary relation r, defined by quantifying
+//    over all Ω-valued relations containing r — with no inductive
+//    machinery. And since ty-quot takes its relation at Ω rather
+//    than at a universe, A / r⁺ is bounded as A is: quotients by
+//    generated congruences stay small.
+//  * Consequences for quotients (whose relation slot is Ω-valued —
+//    see ty-quot):
+//      1. Mutually implied relations give EQUAL quotient types:
+//         code-prop-eq under Γ ▷ A ▷ A[↑] gives R₀ ≐ R₁ : Ω, then
+//         ty-quot; dually ty-quot-inj returns only iff-content.
+//         A proof-relevant presentation is recovered as A / ∥R∥.
+//      2. Effectivity, in the ONLY form it can take: quotient equality
+//         is the equivalence CLOSURE. For R : Ω over Γ ▷ A ▷ A[↑] with
+//         no assumption whatever,
+//
+//           class a ≐ class b : A / R  ⟺  R⁺[id, a, b] inhabited
+//
+//         (⟸) R⁺ is least among the equivalences containing R, and
+//         (class ☐₁ ≡ class ☐₀ ∈ A / R) is one — el-quot-eq for
+//         containment, and sameness is an equivalence.
+//         (⟹) quot-elim at the constant motive Ω with f ≔ R⁺[id, a, ☐₀]:
+//         coherence is R⁺ a x ⟺ R⁺ a y under R[id, x, y], by
+//         code-prop-eq from R⁺'s OWN transitivity and symmetry (this is
+//         why the motive is the closure and not R: nothing about R is
+//         needed); then el-quot-beta at class a and at class b: the
+//         classes being the same, R⁺[id, a, a] and R⁺[id, a, b] are the
+//         same proposition, and R⁺'s reflexivity proves it. Both
+//         directions stay inside A / R — no
+//         transport to A / R⁺, which by item 1 is a DIFFERENT type.
+//         Corollary: where R is an equivalence, R⁺ collapses into it by
+//         leastness and effectivity holds ON THE NOSE — the familiar
+//         form, with the hypotheses that make it true.
+//         The naive form — R itself back, pointwise, for arbitrary R —
+//         is REFUTABLE, not merely unproved: sameness is an
+//         equivalence while ty-quot's relation slot is
+//         arbitrary, so at R ≔ (S ☐₁ ≡ ☐₀ ∈ ℕ) one has
+//         class Z ≐ class (S (S Z)) through class (S Z), whence a proof
+//         of (S Z ≡ S (S Z) ∈ ℕ), whence Z ≐ S Z by el-reflect and
+//         S-injectivity, whence 𝟘. Nothing may read R off a class
+//         equation; only R⁺.
+//      3. Equality proofs reflect directly: el-reflect reads
+//         a₀ ≐ a₁ : B off any s : Prf (a₀ ≡ a₁ ∈ B) — no squash
+//         apparatus is involved.
+//  * SEMANTICS. In the setoid model the type of proofs Prf p of a
+//    prop denotes a subsingleton setoid: carrier 𝟙 if p is
+//    true, 𝟘 otherwise (all elements related either way) — where ∥A∥ is true iff ⟦A⟧'s carrier is
+//    inhabited, and (a₀ ≡ a₁ ∈ A) is true iff ⟦a₀⟧ ~ ⟦a₁⟧ in ⟦A⟧'s
+//    relation; ∥A∥ ~ ∥B∥ : Ω iff A and B are equi-inhabited.
+//    THE ∈-𝕌ℓ INSTANCE: (⌜A⌝ ≡ ⌜B⌝ ∈ 𝕌ℓ) is true iff ⟦A⟧ and ⟦B⟧ are
+//    EQUAL CODES — the model's type equality at level ℓ (a MIXED PER:
+//    structural on the code summand, iff on the prop summand — see
+//    THE PROPOSITION LIFT), which is exactly
+//    what el-reflect at 𝕌ℓ reads back. It is sound by the same
+//    two-layer construction: prop-truth is defined against the full
+//    type system anyway, and code equality of every level is
+//    available at that stage; this prop's type of proofs is the
+//    same subsingleton as every other, so nothing is storable through
+//    it (no Hurkens vector), and Ω itself has no 𝕌₀ code — the
+//    firewall clauses of the impredicativity note are untouched.
+//    code-prop-eq holds on the nose (iff-equal props have IDENTICAL
+//    denotations); el-squash-e-* are validated by instantiating their
+//    premise at any carrier element — the conclusion never consults
+//    which one. Model note: the prop layer cannot be built by the
+//    same stagewise induction as the rest of the type system (the
+//    Π-over-Ω clause consults Ω's full domain, non-monotonically); it
+//    is instead given IN ADVANCE — the fixed lattice above, with
+//    prop-truth defined against the full type system. A two-layer
+//    construction, as in the impredicative-Prop setoid models (and,
+//    before them, the PER models of CC). The Ω-valued quotient slot
+//    adds no further impredicative dependency: the quotient clause
+//    consumes Ω-truth POINTWISE (⟦A / R⟧ keeps ⟦A⟧'s carrier
+//    and coarsens its relation by the truth of R at each pair — in
+//    the setoid model a quotient is FREE), so quotient codes stay
+//    small however impredicative their relation — propositional
+//    resizing, in HoTT terms, which the setoid model validates.
+//    PRECISELY: the coarsened relation must still be an EQUIVALENCE
+//    (that is what a setoid is), so it is the equivalence closure of
+//    ⟦A⟧'s relation together with R's truth — exactly R⁺'s
+//    denotation. "Coarsens by the truth of R at each pair" is the
+//    closure's description only when R is already an equivalence
+//    containing ≐_A; in general read the closure, and effectivity
+//    (item 2 above) is its counterpart in the theory. This does NOT
+//    collapse A / R into A / R⁺: type equality is equality of CODES,
+//    the quotient code carries its relation, and R, R⁺ are not
+//    pointwise equi-inhabited — so ty-quot-inj is untouched, at the
+//    price that two quotient types may denote the same setoid while
+//    remaining distinct types.
+
+Γ ⊦ A type
+------------------ (code-squash)
+Γ ⊦ ∥A∥ : Ω
+
+Γ ⊦ A type
+Γ ⊦ a : A
+Γ ⊦ b : A
+---------------------- (code-eq) // A an ARBITRARY type, the universes
+Γ ⊦ (a ≡ b ∈ A) : Ω              //   included: type equality is a
+                                 //   proposition
+
+Γ ⊦ p : Ω
+---------------------------- (code-squash-idem) // LEMMA, by code-prop-eq: ∥p∥ and p
+Γ ⊦ ∥Prf p∥ ≐ p : Ω                             //   are equi-true — el-squash-i one
+                                                //   way, el-squash-e-prf the other
+
+Γ ▷ Prf p ⊦ s : Prf q[↑]
+Γ ▷ Prf q ⊦ t : Prf p[↑]
+----------------------------- (code-prop-eq) // propositional extensionality:
+Γ ⊦ p ≐ q : Ω                                //   mutually implied props are
+                                             //   the same proposition (the
+                                             //   binders extend by the types
+                                             //   of proofs — prop-lift)
+
+Γ ⊦ t : A
+--------------------- (el-squash-i)
+Γ ⊦ ⋆ : Prf ∥A∥
+
+Γ ⊦ a : A
+------------------------ (el-eq-i) // INTERNALIZATION: an object is the same
+Γ ⊦ ⋆ : Prf (a ≡ a ∈ A)            //   as itself, and the proposition says
+                                   //   so. Where a₀ and a₁ are the same
+                                   //   object, (a₀ ≡ a₁ ∈ A) IS this
+                                   //   proposition (INDICES), so ⋆ proves it
+
+Γ ⊦ s : Prf (a₀ ≡ a₁ ∈ A)
+-------------------------- (el-reflect) // REFLECTION, the law going the
+Γ ⊦ a₀ ≐ a₁ : A                         //   other way: a proof of the
+                                        //   proposition makes the two
+                                        //   objects the same. Together:
+                                        //   (a₀ ≡ a₁ ∈ A) is true exactly
+                                        //   when a₀ and a₁ are the same
+                                        //   object
+
+Γ ⊦ p : Ω
+Γ ⊦ t₀ : Prf p
+Γ ⊦ t₁ : Prf p
+----------------------- (el-prf-prop) // proof irrelevance: the proofs
+Γ ⊦ t₀ ≐ t₁ : Prf p                   //   of a PROPOSITION are the same;
+                                      //   propositionhood is the
+                                      //   premise p : Ω
+
+Γ ⊦ s : Prf ∥A∥
+Γ ▷ A ⊦ b₀[↑] ≐ b₁[↑] : B[↑]
+------------------------------ (el-squash-e-eq) // LEMMA: el-eq-i under the binder,
+Γ ⊦ b₀ ≐ b₁ : B                                 //   el-squash-e-prf, el-reflect
+
+Γ ⊦ q : Ω
+Γ ⊦ s : Prf ∥A∥
+Γ ▷ A ⊦ t : Prf q[↑]
+------------------------ (el-squash-e-prf)
+Γ ⊦ ⋆ : Prf q
+
+## The proposition lift
+
+// Prf p is the TYPE OF PROOFS of a proposition p — a type bounded by
+// 0, the bottom of the tower, whence by every level (lvl-prf, lvl-lift), so it
+// has a code ⌜Prf p⌝ : 𝕌₀. Prf is an operation, so the same
+// proposition has the same type of proofs; prop-restrict is the
+// converse, a law — Prf is INJECTIVE: two propositions with the same
+// type of proofs are the same proposition (so the props (p ≡ q ∈ Ω)
+// and (⌜Prf p⌝ ≡ ⌜Prf q⌝ ∈ 𝕌₀) are equi-true, hence one). THE
+// ASYMMETRY with the universe bridge, stated plainly: the bridge is a
+// bijection and imports nothing (an element of 𝕌ℓ codes a type, and is
+// compared as one); the lift goes one way — no operation returns a
+// proposition from a type but ∥−∥, which forgets — and it imports
+// PROPOSITIONAL EXTENSIONALITY into type equality at level 0: on the
+// prop cluster, the types Prf p, two types are the same when their
+// propositions are equi-true (code-prop-eq).
+// Type equality at EVERY universe is thereafter MIXED: structural on
+// the code cluster, extensional on the prop cluster. This is no cost
+// of the lift: with the quotient slot Ω-valued, the 𝕌₀-code
+// prf r ≔ Id (ℕ / r̂) (class Z) (class (S Z)) carries every
+// proposition into 𝕌₀ up to iff (see the impredicativity note in the
+// Ω block), and prf r ≐ prf r′ : 𝕌₀ whenever r ⟺ r′ — the small
+// universe's equality is mixed without the lift, which only makes it
+// so directly. CROSS-CLUSTER identifications are absent: no law
+// identifies Prf ∥𝟙∥ with 𝟙 — prop-restrict concludes at Ω from two
+// types of the form Prf −, and no other law reaches a type of proofs
+// — and the setoid model refutes them (disjoint summands,
+// see SEMANTICS below). Both are contractible; the theory keeps them
+// distinct, exactly as A / R and A / R⁺. SEMANTICS: each universe's
+// codes gain a PROP summand, disjoint from the structural codes,
+// whose constructor argument is QUOTIENTED by iff — the PER of 𝕌ℓ is
+// constructor-structural on one summand and extensional on the
+// other; no-confusion BETWEEN the summands is the meta-property that
+// refutes cross-cluster equalities. Ω ITSELF has
+// no 𝕌₀ code (THE TOWER): the lift is of propositions, never of
+// their universe.
+
+Γ ⊦ p : Ω
+---------------- (prop-lift) // the type of proofs of a proposition
+Γ ⊦ Prf p type
+
+Γ ⊦ p₀ : Ω
+Γ ⊦ p₁ : Ω
+Γ ⊦ Prf p₀ ≐ Prf p₁ type
+------------------------ (prop-restrict) // Prf is injective
+Γ ⊦ p₀ ≐ p₁ : Ω
+
+# Record types (labelled telescopes)
+
+// Rec l̄ Δ is a telescope Δ with a label per entry. The labels are a
+// parallel list — Δ stays an ordinary nameless telescope, so a label
+// never binds and the tel-/sp- machinery is reused as is.
+
+// SIDE CONDITIONS on label lists — context-free. A label is a
+// PARAMETER (Levels): freely generated, no law identifies two labels.
+
+· distinct
+
+l̄ distinct
+l ∉ l̄
+------------
+l l̄ distinct
+
+// |l̄| = |Δ|: the lists have the same length
+
+## Fields
+
+// Γ ⊦ t / l̄ ↪ Δ: the fields l̄ of t have the types Δ — a SUFFIX of t's
+// record, over Γ, the earlier fields instantiated at t's projections.
+// A PROPERTY of the objects t and Δ (INDICES, conventions); a
+// projection and the spine of projections t.l̄ are typed by it.
+
+Γ ⊦ t : Rec l̄ Δ
+---------------- (rec-fields)
+Γ ⊦ t / l̄ ↪ Δ
+
+Γ ⊦ t / l l̄ ↪ A ◁ Δ
+----------------------- (rec-fields-step)
+Γ ⊦ t / l̄ ↪ Δ[id, t.l]
+
+Γ ⊦ t / l̄ ↪ Δ
+--------------- (sp-rec-proj) // definition
+Γ ⊦ t.l̄ : Δ
+
+Γ ⊦ t / · ↪ ε
+----------------- (sp-rec-proj-empty) // clause
+Γ ⊦ t.· ≐ · : ε
+
+Γ ⊦ t / l l̄ ↪ A ◁ Δ
+--------------------------------- (sp-rec-proj-ext) // clause
+Γ ⊦ t.(l l̄) ≐ t.l, t.l̄ : A ◁ Δ
+
+## Rules
+
+// Where t : Rec l̄ Δ, the type Rec l̄ Δ is formed by ty-rec — l̄
+// distinct and |l̄| = |Δ|.
+
+Γ ⊦ Δ tel
+l̄ distinct
+|l̄| = |Δ|
+------------------ (ty-rec)
+Γ ⊦ Rec l̄ Δ type
+
+Γ ⊦ ē : Δ
+l̄ distinct
+|l̄| = |Δ|
+----------------------- (el-rec-i)
+Γ ⊦ ⟨l̄ ↪ ē⟩ : Rec l̄ Δ
+
+Γ ⊦ t / l l̄ ↪ A ◁ Δ
+-------------------- (el-rec-e)
+Γ ⊦ t.l : A
+
+// Computation: by the position of the label. The inputs are
+// el-rec-i's — the components, as in el-sigma-beta₁/₂. The miss step
+// is at one type on both sides by induction along l̄: the fields of the
+// two records agree at the earlier labels by this rule.
+
+Γ ⊦ e, ē : A ◁ Δ
+l l̄ distinct
+|l l̄| = |A ◁ Δ|
+---------------------------- (el-rec-beta)
+Γ ⊦ ⟨l l̄ ↪ e, ē⟩.l ≐ e : A
+
+Γ ⊦ e, ē : A ◁ Δ
+l′ l̄ distinct
+|l′ l̄| = |A ◁ Δ|
+Γ ⊦ ⟨l̄ ↪ ē⟩.l : B
+--------------------------------------- (el-rec-beta-miss)
+Γ ⊦ ⟨l′ l̄ ↪ e, ē⟩.l ≐ ⟨l̄ ↪ ē⟩.l : B
+
+// Uniqueness, in el-sigma-eta's form and orientation. At l̄ = · this is
+// ⟨⟩ ≐ t : Rec · ε — the empty record is a unit type.
+
+Γ ⊦ t : Rec l̄ Δ
+---------------------------- (el-rec-eta)
+Γ ⊦ ⟨l̄ ↪ t.l̄⟩ ≐ t : Rec l̄ Δ
+
+// Injectivity, at ONE label list (labels are parameters). That records
+// with different label lists are different types is no-confusion —
+// like Π against Σ, not a rule, and a meta-property of consistent
+// contexts only.
+
+Γ ⊦ Rec l̄ Δ₀ ≐ Rec l̄ Δ₁ type
+------------------------------ (ty-rec-inj)
+Γ ⊦ Δ₀ ≐ Δ₁ tel
+
+# Quotient inductive-inductive types (signatures)
+//
+// These are the inductive-inductive quotient types of
+// Altenkirch–Kaposi. A reference x[σ] to a signature defined once in
+// Σ (sig-qctx) is the practical form: the signature is given once, a
+// reference stands for it (IDENTITY below), and a parametrised
+// family — lists over A — has a place for its parameter.
+// The scheme SUBSUMES ℕ, (⊎) and (/), and covers indexed inductive
+// types (well-founded trees included) and quotient inductive types
+// generally; ℕ, (⊎) and (/) are retained for now.
+//
+// THE EXTENSIONAL PAYOFF. Under equality reflection (with Ω for
+// proof-irrelevance) every type is a set: no higher paths, no coherence
+// tower, no transport. A path constructor is therefore a LAW
+// (el-qiit-path), and the eliminator's path
+// premises collapse to WELL-DEFINEDNESS conditions — precisely
+// quot-elim's f⁼ premise, one per equation, with no apd/transport.
+// This degeneration is what lets the scheme be POSTULATED precisely
+// rather than through a tower of coherences (contrast the intensional
+// HIIT signatures, which need the full apparatus).
+
+## Theory of signatures
+
+// Grammar. The ToS is a SMALL DEPENDENT TYPE
+// THEORY of its own: qiit-contexts are built out of qiit-types,
+// qiit-terms are typed at qiit-types, and all argument passing is by
+// the ToS's own Π/λ/application — there is no spine syntax. A
+// SIGNATURE is nothing but a closed qiit-context: sorts, point
+// constructors and equation constructors are ordinary entries,
+// distinguished by the HEAD of their type alone.
+
+// INSTANTIATION is not a bespoke operation — both binder
+// instantiations are calculus instances:
+//   EXTERNAL, by a Nova term t: the NOVA substitution [id, t] acting
+//     through ToS syntax (Nova substitution below);
+//   INDUCTIVE, by a ToS term 𝕥: the ToS substitution [𝕚𝕕, 𝕥]
+//     (Substitution below).
+// The two calculi act on disjoint namespaces, so their actions commute.
+
+## Theory-of-signatures well-formedness
+
+// The dual zone Γ ; Φ: Γ is the NOVA zone (the ambient context plus
+// all external binders in scope), Φ the ToS zone (declared entries
+// plus inductive binders). A signature WRITTEN OUT is a closed
+// qiit-context — during checking, the growing context Φ IS the
+// signature-so-far, so a later declaration reaches earlier sorts and
+// constructors by qtm-var, with no prefix or ambient-𝒮 device.
+
+### Judgements
+
+Γ ctx
+-------------- (qctx-empty)
+Γ ⊦ ε qctx
+
+Γ ; Φ ⊦ 𝔄 qty
+---------------------------------- (qctx-ext)
+Γ ⊦ Φ ▷ 𝔄 qctx
+
+(Γ ⊦ x ≔ 𝒮 qctx) ∈ Σ
+σ : Θ ⇒ Γ
+--------------------------- (qctx-ref)   // a LEAF: the entry at an instance of
+Σ Θ ⊦ x[σ] qctx                          //   its context — its signature (qctx-ref-unfold)
+
+(Γ ⊦ x ≔ 𝒮 qctx) ∈ Σ
+σ : Θ ⇒ Γ
+------------------------ (qctx-ref-unfold)
+Σ Θ ⊦ x[σ] ≐ 𝒮[σ] qctx
+
+// PREFIX: Φ is 𝒮 up to some entry, with i entries after it — the
+// POSITION of the entry Φ ends at, as ⬡ᵢ names it in 𝒮. A PROPERTY of
+// the two signatures (INDICES, conventions), as ⊑ₛ below is.
+
+Γ ⊦ Φ qctx
+Γ ⊦ 𝒮 qctx
+----------- (qctx-prefix)
+Γ ⊦ Φ ⊑ᵢ 𝒮
+
+Γ ⊦ Φ qctx
+------------ (qctx-prefix-refl)
+Γ ⊦ Φ ⊑₀ Φ
+
+Γ ⊦ Φ ▷ 𝔄 ⊑ᵢ 𝒮
+---------------- (qctx-prefix-contract)
+Γ ⊦ Φ ⊑ᵢ₊₁ 𝒮
+
+// SMALL EXTENSION: Φ′ is Φ followed by El entries only — the local
+// binders of a zone (Elimination).
+
+Γ ⊦ Φ qctx
+Γ ⊦ Φ′ qctx
+------------ (qctx-small)
+Γ ⊦ Φ ⊑ₛ Φ′
+
+Γ ⊦ Φ qctx
+----------- (qctx-small-refl)
+Γ ⊦ Φ ⊑ₛ Φ
+
+Γ ⊦ Φ ⊑ₛ Φ′      Γ ; Φ′ ⊦ 𝕥 : U
+-------------------------------- (qctx-small-ext)
+Γ ⊦ Φ ⊑ₛ Φ′ ▷ El 𝕥
+
+Γ ⊦ Φ ⊑ᵢ 𝒮
+------------------ (qctx-remainder) // definition
+Γ ; Φ ⊦ 𝒮 ∖ Φ qtel
+
+Γ ⊦ 𝒮 qctx
+----------------------- (qctx-remainder-refl) // clause
+Γ ; 𝒮 ⊦ 𝒮 ∖ 𝒮 ≐ ε qtel
+
+Γ ⊦ Φ ▷ 𝔄 ⊑ᵢ 𝒮
+------------------------------------ (qctx-remainder-contract) // clause
+Γ ; Φ ⊦ 𝒮 ∖ Φ ≐ 𝔄 ◁ 𝒮 ∖ (Φ ▷ 𝔄) qtel
+
+Γ ⊦ Φ ⊑ᵢ 𝒮
+------------------------ (qctx-remainder-lemma) // LEMMA, by induction on i
+Γ ⊦ Φ · (𝒮 ∖ Φ) ≐ 𝒮 qctx
+
+Γ ⊦ Φ qctx
+----------------- (qty-univ)
+Γ ; Φ ⊦ U qty
+
+Γ ; Φ ⊦ 𝕥 : U
+------------------------------- (qty-el)
+Γ ; Φ ⊦ El 𝕥 qty
+
+Γ ▷ A ; Φ[↑] ⊦ 𝔄 qty
+----------------------------------------- (qty-pi-ext)   // binds a NOVA variable:
+Γ ; Φ ⊦ A ⇛ 𝔄 qty                                        //   the Nova zone grows
+
+Γ ; Φ ⊦ 𝕥 : U      Γ ; Φ ▷ El 𝕥 ⊦ 𝔄 qty
+------------------------------------------ (qty-pi-ind)   // binds a ToS variable:
+Γ ; Φ ⊦ El 𝕥 ⇛ 𝔄 qty                                      //   the ToS zone grows
+
+// LOOKUP Φ‖ᵢ, the type of ⬡ᵢ in Φ: DEFINED as Γ‖ₙ is, with the ToS
+// shift, for i in range — i < |Φ|, below the length of Φ.
+
+Γ ⊦ Φ qctx      i < |Φ|
+------------------------ (qty-lookup) // definition
+Γ ; Φ ⊦ Φ‖ᵢ qty
+
+Γ ; Φ ⊦ 𝔄 qty
+--------------------------------- (qty-lookup-zero) // clause
+Γ ; Φ ▷ 𝔄 ⊦ (Φ ▷ 𝔄)‖₀ ≐ 𝔄[⇑] qty
+
+i < |Φ|      Γ ; Φ ⊦ 𝔄 qty
+-------------------------------------------- (qty-lookup-suc) // clause
+Γ ; Φ ▷ 𝔄 ⊦ (Φ ▷ 𝔄)‖ᵢ₊₁ ≐ (Φ‖ᵢ)[⇑] qty
+
+Γ ⊦ Φ qctx      i < |Φ|
+------------------------ (qtm-var)
+Γ ; Φ ⊦ ⬡ᵢ : Φ‖ᵢ
+
+Γ ; Φ ⊦ 𝕥 : A ⇛ 𝔄      Γ ⊦ t : A
+---------------------------------- (qtm-app-ext)
+Γ ; Φ ⊦ 𝕥 t : 𝔄[id, t]
+
+Γ ; Φ ⊦ 𝕥 : El 𝕦 ⇛ 𝔄      Γ ; Φ ⊦ 𝕥' : El 𝕦
+---------------------------------------------- (qtm-app-ind)
+Γ ; Φ ⊦ 𝕥 𝕥' : 𝔄[𝕚𝕕, 𝕥']
+
+Γ ▷ A ; Φ[↑] ⊦ 𝕥 : 𝔄
+------------------------ (qtm-lam-ext)
+Γ ; Φ ⊦ λ 𝕥 : A ⇛ 𝔄
+
+Γ ; Φ ⊦ 𝕥₀ : El 𝕦      Γ ; Φ ⊦ 𝕥₁ : El 𝕦
+------------------------------------------ (qtm-eq)     // equation code in U
+Γ ; Φ ⊦ (𝕥₀ ≡ 𝕥₁) : U
+
+### Levels
+
+// A signature is BOUNDED by ℓ when every Nova type embedded in it is
+// (lvl-qctx-*, lvl-qty-*, Bounds), and its sorts are then types
+// bounded by ℓ (lvl-qiit). The bound is LOAD-BEARING: with an external
+// domain one level up — say (a : 𝕌ℓ) — the sort's decoding would
+// contain 𝕌ℓ as a RETRACT (eliminate at constant motive 𝕌ℓ with method
+// a ↦ a), the classic type-in-type collapse; so such a signature is
+// bounded by ℓ+1 and not by ℓ, and so are its sorts, and the model
+// agrees — a universe cannot be constructed while consulting its own
+// totality.
+
+### Substitution
+
+// The ToS's own substitution, mirroring Nova's: ς : Φ₀ ⇒ Φ₁ is a TUPLE
+// of ToS terms over Φ₀, one per entry of Φ₁, and 𝔄[ς], Ψ[ς], 𝔗[ς] and
+// 𝕥[ς] are SUBSTITUTION, DEFINED as at Substitutions. The clauses are
+// the SUBSTITUTION convention's, in the dual zone: a part under an
+// inductive binder, Γ ; Φ₁ ▷ 𝔅, takes the lift ς ▷ 𝔅; a part under an
+// external binder, Γ ▷ A ; Φ₁[↑], takes ς[↑] (Nova substitution); a
+// Nova part is left alone. The leaves are the variables
+// (qtm-sub-var-hit, qtm-sub-var-miss). 𝕚𝕕, ⇑, ∘ and the lift are
+// DEFINED as id, ↑, ∘ and σ ▷ A are, and the lemmas are theirs.
+
+Γ ⊦ Φ qctx
+--------------- (qsub-empty)
+Γ ⊦ · : Φ ⇒ ε
+
+Γ ⊦ ς : Φ₀ ⇒ Φ₁      Γ ; Φ₀ ⊦ 𝕥 : 𝔄[ς]
+---------------------------------------- (qsub-ext)
+Γ ⊦ (ς, 𝕥) : Φ₀ ⇒ Φ₁ ▷ 𝔄
+
+Γ ⊦ Φ qctx
+------------------- (qsub-id) // definition: the variables of Φ
+Γ ⊦ 𝕚𝕕 : Φ ⇒ Φ
+
+Γ ; Φ ⊦ 𝔄 qty
+---------------------- (qsub-wk) // definition: the variables of Φ, shifted
+Γ ⊦ ⇑ : Φ ▷ 𝔄 ⇒ Φ
+
+Γ ⊦ ς : Φ₀ ⇒ Φ₁      Γ ⊦ τ : Φ₁ ⇒ Φ₂
+-------------------------------------- (qsub-comp) // definition: the terms of τ, substituted by ς
+Γ ⊦ τ ∘ ς : Φ₀ ⇒ Φ₂
+
+Γ ⊦ ς₀ : Φ₀ ⇒ Φ₁ ▷ 𝔄      Γ ⊦ ς₁ : Φ₀ ⇒ Φ₁ ▷ 𝔄
+Γ ⊦ ⇑ ∘ ς₀ ≐ ⇑ ∘ ς₁ : Φ₀ ⇒ Φ₁      Γ ; Φ₀ ⊦ ⬡₀[ς₀] ≐ ⬡₀[ς₁] : 𝔄[⇑ ∘ ς₁]
+------------------------------------------------------------------------ (qsub-extensional) // LEMMA, as sub-cons-unique
+Γ ⊦ ς₀ ≐ ς₁ : Φ₀ ⇒ Φ₁ ▷ 𝔄
+
+Γ ⊦ ς₀ : Φ ⇒ ε      Γ ⊦ ς₁ : Φ ⇒ ε
+------------------------------------ (qsub-empty-unique) // LEMMA, as sub-empty-unique
+Γ ⊦ ς₀ ≐ ς₁ : Φ ⇒ ε
+
+Γ ⊦ ς : Φ₀ ⇒ Φ₁      Γ ; Φ₁ ⊦ 𝔄 qty
+--------------------------------------------- (qsub-lift)   // definition
+Γ ⊦ ς ▷ 𝔄 ≐ (ς ∘ ⇑, ⬡₀) : Φ₀ ▷ 𝔄[ς] ⇒ Φ₁ ▷ 𝔄
+
+Γ ; Φ₁ ⊦ 𝔄 qty      Γ ⊦ ς : Φ₀ ⇒ Φ₁
+------------------------------------- (qty-sub) // definition
+Γ ; Φ₀ ⊦ 𝔄[ς] qty
+
+Γ ; Φ₁ ⊦ Ψ qtel      Γ ⊦ ς : Φ₀ ⇒ Φ₁
+------------------------------------- (qtel-sub) // definition
+Γ ; Φ₀ ⊦ Ψ[ς] qtel
+
+Γ ; Φ₁ ⊦ 𝔗 qdual      Γ ⊦ ς : Φ₀ ⇒ Φ₁
+-------------------------------------- (qdual-sub) // definition
+Γ ; Φ₀ ⊦ 𝔗[ς] qdual
+
+Γ ; Φ₁ ⊦ 𝕥 : 𝔄      Γ ⊦ ς : Φ₀ ⇒ Φ₁
+------------------------------------- (qtm-sub) // definition
+Γ ; Φ₀ ⊦ 𝕥[ς] : 𝔄[ς]
+
+Γ ⊦ Φ qctx      i < |Φ|
+--------------------------- (qtm-sub-var-id) // LEMMA, as el-sub-id
+Γ ; Φ ⊦ ⬡ᵢ[𝕚𝕕] ≐ ⬡ᵢ : Φ‖ᵢ
+
+i < |Φ|      Γ ; Φ ⊦ 𝔄 qty
+--------------------------------------- (qtm-sub-var-wk) // LEMMA, as var-sub-wk
+Γ ; Φ ▷ 𝔄 ⊦ ⬡ᵢ[⇑] ≐ ⬡ᵢ₊₁ : (Φ‖ᵢ)[⇑]
+
+Γ ⊦ ς : Φ₀ ⇒ Φ₁      Γ ; Φ₀ ⊦ 𝕥 : 𝔄[ς]
+---------------------------------------- (qtm-sub-var-hit) // clause, at the leaf
+Γ ; Φ₀ ⊦ ⬡₀[ς, 𝕥] ≐ 𝕥 : 𝔄[ς]
+
+Γ ⊦ ς : Φ₀ ⇒ Φ₁      Γ ; Φ₀ ⊦ 𝕥 : 𝔄[ς]      i < |Φ₁|
+----------------------------------------------------------- (qtm-sub-var-miss) // clause, at the leaf
+Γ ; Φ₀ ⊦ ⬡ᵢ₊₁[ς, 𝕥] ≐ ⬡ᵢ[ς] : (Φ₁‖ᵢ)[ς]
+
+i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
+---------------------------------------------------------- (qtm-sub-var-comp) // LEMMA, as el-sub-comp
+Γ ; Φ₀ ⊦ ⬡ᵢ[τ ∘ ς] ≐ ⬡ᵢ[τ][ς] : (Φ₂‖ᵢ)[τ][ς]
+
+### Nova substitution
+
+// Nova substitution through the ToS (-nsub): Φ[σ], 𝔄[σ], Ψ[σ], 𝔗[σ],
+// 𝕥[σ] and ς[σ], DEFINED, with the SUBSTITUTION convention's clauses:
+// σ lifts at an external binder (σ ▷ A) and passes an inductive binder
+// unchanged, and a ToS variable is inert. The one leaf is the signature
+// reference (qctx-nsub-ref). 𝕚𝕕, ⇑ and ∘ commute with it, by induction
+// on the ToS context.
+
+Γ ⊦ Φ qctx      σ : Θ ⇒ Γ
+-------------------------- (qctx-nsub) // definition
+Θ ⊦ Φ[σ] qctx
+
+(Γ ⊦ x ≔ 𝒮 qctx) ∈ Σ      ρ : Γ₁ ⇒ Γ      σ : Θ ⇒ Γ₁
+------------------------------------------------------------- (qctx-nsub-ref) // clause, at the leaf
+Σ Θ ⊦ x[ρ][σ] ≐ x[ρ ∘ σ] qctx
+
+Γ ; Φ ⊦ 𝔄 qty      σ : Θ ⇒ Γ
+----------------------------- (qty-nsub) // definition
+Θ ; Φ[σ] ⊦ 𝔄[σ] qty
+
+Γ ; Φ ⊦ Ψ qtel      σ : Θ ⇒ Γ
+------------------------------ (qtel-nsub) // definition
+Θ ; Φ[σ] ⊦ Ψ[σ] qtel
+
+Γ ; Φ ⊦ 𝔗 qdual      σ : Θ ⇒ Γ
+------------------------------- (qdual-nsub) // definition
+Θ ; Φ[σ] ⊦ 𝔗[σ] qdual
+
+Γ ; Φ ⊦ 𝕥 : 𝔄      σ : Θ ⇒ Γ
+----------------------------- (qtm-nsub) // definition
+Θ ; Φ[σ] ⊦ 𝕥[σ] : 𝔄[σ]
+
+Γ ⊦ ς : Φ₀ ⇒ Φ₁      σ : Θ ⇒ Γ
+--------------------------------- (qsub-nsub) // definition
+Θ ⊦ ς[σ] : Φ₀[σ] ⇒ Φ₁[σ]
+
+### Reading
+
+// THE READING ⟦·⟧ — a signature as a Nova TELESCOPE, its types and
+// terms as Nova types and terms over the ALGEBRA CONTEXT Γ·⟦Φ⟧. This
+// is the only bridge from the ToS to Nova: the outer formers below
+// type the sorts, constructors and eliminator through it, with the
+// INITIAL algebra ι substituted for the algebra context's variables.
+// An external binder's body is read over (Γ ▷ A)·⟦Φ⟧[↑] and moved to
+// Γ·⟦Φ⟧ ▷ A[↑⟦Φ⟧] by the EXCHANGE ξ, a permutation of variables.
+// (That ⟦Φ[σ]⟧ ≐ ⟦Φ⟧[σ], the reading commuting with Nova substitution
+// through the ToS, is a LEMMA, by induction on Φ.)
+//
+// EVERY READING in this zone — ⟦·⟧, the split, the arity and the end,
+// ι, the targets, _ᴰ and _ˢ — is a DEFINITION by recursion on the ToS
+// object read (DEFINITIONS, conventions): the rule named for the
+// reading gives its form, and the rules named after it, one per ToS
+// former, are its clauses. So is the exchange.
+//
+// THE LEVEL OF A READING. A sort is read as a variable ranging over a
+// universe (refl-qty-univ), so a reading is taken AT A LEVEL ℓ that
+// bounds the signature: it is a function of the ToS object AND of ℓ.
+// The level is an index, not written — like the level of a code — and
+// one reading uses one level throughout: ι(𝒮) fills the sort variables
+// with the codes ⌜𝒮.𝕤 …⌝ taken at ℓ, which the bound of 𝒮 allows
+// (lvl-qiit, univ-i). LEVEL-INDEPENDENCE (owed — WHAT IS OWED):
+// instantiated at the initial algebra, a reading does not depend on
+// its level. The level occurs where a sort variable is typed and where
+// ι fills it; the variable is used only under El, and El ⌜𝒮.𝕤 …⌝ is
+// 𝒮.𝕤 … (univ-beta), which leaves no level. So the arity
+// ⟦𝒮‖𝕤⟧ᵗ[id, ι(𝒮)], the type of a constructor and the displayed and
+// section telescopes at ι(𝒮) are the same at every level that bounds
+// 𝒮, and 𝒮.𝕤 ē, 𝒮.𝕔 θ and 𝒮-elim d̄ are formed from the signature
+// alone. The proof is the induction along the prefixes of 𝒮 that
+// Initial algebra owes.
+
+Γ ⊦ Δ tel
+Γ ⊦ A type
+---------------------------------------------------------------- (sub-exchange)   // definition; at Δ = ⟦Φ⟧ below
+ξ ≐ (↑Δ ∘ ↑, ☐₀), ☐(Δ)[↑] : Γ·Δ ▷ A[↑Δ] ⇒ (Γ ▷ A)·Δ[↑]
+
+Γ ⊦ Δ tel
+Γ ⊦ A type
+---------------------------------------------------------------- (sub-exchange-inv) // definition
+ξ⁻¹ ≐ (↑ · Δ), ☐₀[↑Δ[↑]] : (Γ ▷ A)·Δ[↑] ⇒ Γ·Δ ▷ A[↑Δ]
+
+Γ ⊦ Δ tel
+Γ ⊦ A type
+------------------------------------------------------------------------------------------------------------ (sub-exchange-iso) // LEMMA
+ξ ∘ ξ⁻¹ ≐ id : (Γ ▷ A)·Δ[↑] ⇒ (Γ ▷ A)·Δ[↑]      ξ⁻¹ ∘ ξ ≐ id : Γ·Δ ▷ A[↑Δ] ⇒ Γ·Δ ▷ A[↑Δ]
+
+Γ ⊦ 𝒮 qctx
+Γ ⊦ Δ tel
+----------------------------------- (sub-exchange-tel)
+ξ_Δ : Γ·⟦𝒮⟧·Δ[↑⟦𝒮⟧]  ⇒  Γ·Δ·⟦𝒮⟧[↑Δ]
+
+Γ ⊦ 𝒮 qctx
+------------------------ (sub-exchange-empty)
+ξ_ε ≐ id : Γ·⟦𝒮⟧ ⇒ Γ·⟦𝒮⟧
+
+Γ ⊦ 𝒮 qctx      Γ ⊦ A type      Γ ▷ A ⊦ Δ tel
+------------------------------------------------------------------------------- (sub-exchange-cons)
+ξ_(A ◁ Δ) ≐ ξ_Δ ∘ (ξ · Δ[↑⟦𝒮[↑]⟧]) : Γ·⟦𝒮⟧·(A ◁ Δ)[↑⟦𝒮⟧] ⇒ (Γ ▷ A)·Δ·⟦𝒮[↑]⟧[↑Δ]
+
+Γ ⊦ Φ ≼ ℓ
+----------------------- (refl-qctx)   // the reading at ℓ, a level that
+Γ ⊦ ⟦Φ⟧ tel                             //   bounds Φ
+
+Γ ctx
+------------------- (refl-qctx-empty)
+Γ ⊦ ⟦ε⟧ ≐ ε tel
+
+Γ ; Φ ⊦ 𝔄 qty
+--------------------------- (refl-qctx-ext)
+Γ ⊦ ⟦Φ ▷ 𝔄⟧ ≐ ⟦Φ⟧ ▷ ⟦𝔄⟧ tel
+
+Γ ⊦ Φ ≼ ℓ      Γ ; Φ ⊦ Ψ qtel
+------------------------------ (refl-qtel)   // ⟦Φ · Ψ⟧ ≐ ⟦Φ⟧ · ⟦Ψ⟧, by induction
+Γ·⟦Φ⟧ ⊦ ⟦Ψ⟧ tel
+
+Γ ⊦ Φ qctx
+---------------------- (refl-qtel-empty)
+Γ·⟦Φ⟧ ⊦ ⟦ε⟧ ≐ ε tel
+
+Γ ; Φ ⊦ 𝔄 qty      Γ ; Φ ▷ 𝔄 ⊦ Ψ qtel
+--------------------------------------------------------- (refl-qtel-ext)
+Γ·⟦Φ⟧ ⊦ ⟦𝔄 ◁ Ψ⟧ ≐ ⟦𝔄⟧ ◁ ⟦Ψ⟧ tel
+
+Γ ⊦ Φ ≼ ℓ      Γ ; Φ ⊦ 𝔄 qty
+---------------------------- (refl-qty)
+Γ·⟦Φ⟧ ⊦ ⟦𝔄⟧ type
+
+Γ ⊦ Φ ≼ ℓ
+--------------------- (refl-qty-univ) // ℓ the level of the reading
+Γ·⟦Φ⟧ ⊦ ⟦U⟧ ≐ 𝕌ℓ type
+
+Γ ; Φ ⊦ 𝕥 : U
+-------------------------- (refl-qty-el)
+Γ·⟦Φ⟧ ⊦ ⟦El 𝕥⟧ ≐ El ⟦𝕥⟧ type
+
+Γ ⊦ A type      Γ ▷ A ; Φ[↑] ⊦ 𝔄 qty
+----------------------------------------- (refl-qty-pi-ext)
+Γ·⟦Φ⟧ ⊦ ⟦A ⇛ 𝔄⟧ ≐ A[↑⟦Φ⟧] → ⟦𝔄⟧[ξ] type
+
+Γ ; Φ ▷ El 𝕥 ⊦ 𝔄 qty
+------------------------------------- (refl-qty-pi-ind)
+Γ·⟦Φ⟧ ⊦ ⟦El 𝕥 ⇛ 𝔄⟧ ≐ El ⟦𝕥⟧ → ⟦𝔄⟧ type
+
+Γ ; Φ ⊦ 𝕥 : 𝔄      Γ ; Φ ⊦ 𝔄 qty
+---------------------------- (refl-qtm)
+Γ·⟦Φ⟧ ⊦ ⟦𝕥⟧ : ⟦𝔄⟧
+
+Γ ⊦ Φ qctx
+---------------------------- (refl-qtm-var) // definition depends on the identity: ⟦𝔄[⇑]⟧ ≐ ⟦𝔄⟧[↑]
+Γ·⟦Φ⟧ ⊦ ⟦⬡ᵢ⟧ : ⟦Φ‖ᵢ⟧
+
+Γ ⊦ Φ ▷ 𝔄 qctx
+-------------------------------- (refl-qtm-var-zero)
+Γ·⟦Φ⟧ ▷ ⟦𝔄⟧ ⊦ ⟦⬡₀⟧ ≐ ☐₀ : ⟦𝔄⟧[↑]
+
+Γ ⊦ Φ ▷ 𝔄 qctx
+----------------------------------------- (refl-qtm-var-suc)
+Γ·⟦Φ⟧ ▷ ⟦𝔄⟧ ⊦ ⟦⬡ᵢ₊₁⟧ ≐ ⟦⬡ᵢ⟧[↑] : ⟦Φ‖ᵢ⟧[↑]
+
+// corollary
+Γ ⊦ Φ qctx
+------------------------- (refl-qtm-var-index)
+Γ·⟦Φ⟧ ⊦ ⟦⬡ᵢ⟧ ≐ ☐ᵢ : ⟦Φ‖ᵢ⟧
+
+Γ ; Φ ⊦ 𝕥 : A ⇛ 𝔄      Γ ; Φ ⊦ A ⇛ 𝔄 qty
+Γ ⊦ t : A
+---------------------------------------- (refl-qtm-app-ext)
+Γ·⟦Φ⟧ ⊦ ⟦𝕥 t⟧ ≐ ⟦𝕥⟧ t[↑⟦Φ⟧] : ⟦𝔄[id, t]⟧ // depends on: ⟦𝔄[id, t]⟧ ≐ ⟦𝔄⟧[(id, t) · ⟦Φ⟧[↑]]
+                                         // note that: ξ ∘ (id, t[↑⟦Φ⟧]) ≐ (id, t) · ⟦Φ⟧[↑]
+
+Γ ; Φ ⊦ 𝕥 : El 𝕦 ⇛ 𝔄      Γ ; Φ ⊦ El 𝕦 ⇛ 𝔄 qty
+Γ ; Φ ⊦ 𝕥' : El 𝕦
+--------------------------------------- (refl-qtm-app-ind)
+Γ·⟦Φ⟧ ⊦ ⟦𝕥 𝕥'⟧ ≐ ⟦𝕥⟧ ⟦𝕥'⟧ : ⟦𝔄[𝕚𝕕, 𝕥']⟧ // depends on: ⟦𝔄[𝕚𝕕, 𝕥']⟧ ≐ ⟦𝔄⟧[id, ⟦𝕥'⟧]
+
+Γ ▷ A ; Φ[↑] ⊦ 𝕥 : 𝔄      Γ ; Φ ⊦ A ⇛ 𝔄 qty
+------------------------------------------- (refl-qtm-lam-ext)
+Γ·⟦Φ⟧ ⊦ ⟦λ 𝕥⟧ ≐ λ ⟦𝕥⟧[ξ] : A[↑⟦Φ⟧] → ⟦𝔄⟧[ξ]
+
+Γ ; Φ ⊦ 𝕥₀ : El 𝕦      Γ ; Φ ⊦ El 𝕦 qty
+Γ ; Φ ⊦ 𝕥₁ : El 𝕦
+---------------------------------------------------------- (refl-qtm-eq)   // the code of the
+Γ·⟦Φ⟧ ⊦ ⟦𝕥₀ ≡ 𝕥₁⟧ ≐ ⌜Prf (⟦𝕥₀⟧ ≡ ⟦𝕥₁⟧ ∈ El ⟦𝕦⟧)⌝ : ⟦U⟧             //   equation's type of proofs
+
+// The SPLIT of an argument spine along the dual: its external
+// arguments, a spine of the dual's telescope, and its inductive ones,
+// a spine of the inductive domains read at them. (The tail's split is
+// at the instantiated body 𝔄[id, e], by the clauses of substitution.)
+
+Γ ; 𝒮 ⊦ 𝔄 qty      Γ ⊦ θ : ⟦𝔄⟧ᵗ[id, ι(𝒮)]
+---------------------------------------------------------------- (sp-split)
+Γ ⊦ θᴺ : 𝔄ᵗᴺ      Γ ⊦ θᵀ : ⟦𝔄ᵗᵀ⟧[id, θᴺ, ι(𝒮)]
+
+Γ ; 𝒮 ⊦ 𝔄ᵗ ≐ ε qdual
+------------------------------------------------------- (sp-split-empty)
+Γ ⊦ (·)ᴺ ≐ · : 𝔄ᵗᴺ      Γ ⊦ (·)ᵀ ≐ · : ⟦𝔄ᵗᵀ⟧[id, ·, ι(𝒮)]
+
+Γ ; 𝒮 ⊦ A ⇛ 𝔄 qty      Γ ⊦ e, θ : ⟦A ⇛ 𝔄⟧ᵗ[id, ι(𝒮)]
+---------------------------------------------------------------------------------------- (sp-split-ext)
+Γ ⊦ (e, θ)ᴺ ≐ e, θᴺ : (A ⇛ 𝔄)ᵗᴺ      Γ ⊦ (e, θ)ᵀ ≐ θᵀ : ⟦(A ⇛ 𝔄)ᵗᵀ⟧[id, (e, θ)ᴺ, ι(𝒮)]
+
+Γ ; 𝒮 ⊦ El 𝕥 ⇛ 𝔄 qty      Γ ⊦ e, θ : ⟦El 𝕥 ⇛ 𝔄⟧ᵗ[id, ι(𝒮)]
+---------------------------------------------------------------------------------------- (sp-split-ind)
+Γ ⊦ (e, θ)ᴺ ≐ θᴺ : (El 𝕥 ⇛ 𝔄)ᵗᴺ      Γ ⊦ (e, θ)ᵀ ≐ e, θᵀ : ⟦(El 𝕥 ⇛ 𝔄)ᵗᵀ⟧[id, θᴺ, ι(𝒮)]
+
+### Arity and end
+
+// A type is its binders and its end; the binders form a QIIT-DUAL 𝔗,
+// each tagged by the zone it opens. An external binder never depends
+// on an inductive one, so a dual has two projections: 𝔗ᴺ, the Nova
+// telescope of the external domains, and 𝔗ᵀ, the qiit-telescope of
+// the inductive domains over the zone extended by 𝔗ᴺ.
+
+Γ ⊦ Φ qctx
+---------------------------------- (qtel)
+Γ ; Φ ⊦ Ψ qtel     Γ ⊦ Φ · Ψ qctx
+
+Γ ⊦ Φ qctx
+------------------------------------------- (qtel-empty)
+Γ ; Φ ⊦ ε qtel      Γ ⊦ Φ · ε ≐ Φ qctx
+
+Γ ; Φ ▷ 𝔄 ⊦ Ψ qtel
+------------------------------------------------------------- (qtel-ext)
+Γ ; Φ ⊦ 𝔄 ◁ Ψ qtel      Γ ⊦ Φ · (𝔄 ◁ Ψ) ≐ (Φ ▷ 𝔄) · Ψ qctx
+
+Γ ⊦ 𝒮 qctx
+------------------------------------------------------------------- (qdual)
+Γ ; 𝒮 ⊦ 𝔗 qdual     Γ ⊦ 𝔗ᴺ tel    Γ · 𝔗ᴺ ; 𝒮[↑𝔗ᴺ] ⊦ 𝔗ᵀ qtel
+
+Γ ; 𝒮 ⊦ 𝔗 qdual
+-------------- (isp)
+Γ ; 𝒮 ⊦ ī : 𝔗
+
+Γ ⊦ 𝒮 qctx
+---------------------------------------------------------------- (qdual-empty)
+Γ ; 𝒮 ⊦ ε qdual      Γ ⊦ εᴺ ≐ ε tel      Γ ; 𝒮 ⊦ εᵀ ≐ ε qtel
+
+Γ ⊦ A type      Γ ▷ A ; 𝒮[↑] ⊦ 𝔗 qdual
+----------------------------------------------------------------------------------------------------------- (qdual-ext)
+Γ ; 𝒮 ⊦ A ◁ 𝔗 qdual      Γ ⊦ (A ◁ 𝔗)ᴺ ≐ A ◁ 𝔗ᴺ tel      Γ · (A ◁ 𝔗ᴺ) ; 𝒮[↑(A ◁ 𝔗ᴺ)] ⊦ (A ◁ 𝔗)ᵀ ≐ 𝔗ᵀ qtel
+
+Γ ; 𝒮 ⊦ 𝕥 : U      Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔗 qdual
+---------------------------------------------------------------------------------------------------------------- (qdual-ind)
+Γ ; 𝒮 ⊦ El 𝕥 ◁ 𝔗 qdual      Γ ⊦ (El 𝕥 ◁ 𝔗)ᴺ ≐ 𝔗ᴺ tel      Γ · 𝔗ᴺ ; 𝒮[↑𝔗ᴺ] ⊦ (El 𝕥 ◁ 𝔗)ᵀ ≐ El 𝕥[↑𝔗ᴺ] ◁ 𝔗ᵀ qtel
+
+// Π over a dual: the binders in order, by the dual's two projections.
+
+Γ ; 𝒮 ⊦ 𝔗 qdual      Γ · 𝔗ᴺ ; 𝒮[↑𝔗ᴺ] · 𝔗ᵀ ⊦ 𝔄 qty
+--------------------------------------------------- (qdual-pi)
+Γ ; 𝒮 ⊦ 𝔗 ⇛ 𝔄 qty
+
+Γ ; 𝒮 ⊦ 𝔄 qty
+------------------------- (qdual-pi-empty)
+Γ ; 𝒮 ⊦ ε ⇛ 𝔄 ≐ 𝔄 qty
+
+Γ ⊦ A type      Γ ▷ A ; 𝒮[↑] ⊦ 𝔗 qdual      (Γ ▷ A) · 𝔗ᴺ ; 𝒮[↑(A ◁ 𝔗ᴺ)] · 𝔗ᵀ ⊦ 𝔄 qty
+------------------------------------------------------------------------------------ (qdual-pi-ext)
+Γ ; 𝒮 ⊦ (A ◁ 𝔗) ⇛ 𝔄 ≐ A ⇛ (𝔗 ⇛ 𝔄) qty
+
+Γ ; 𝒮 ⊦ 𝕥 : U      Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔗 qdual      Γ · 𝔗ᴺ ; (𝒮 ▷ El 𝕥)[↑𝔗ᴺ] · 𝔗ᵀ ⊦ 𝔄 qty
+----------------------------------------------------------------------------------- (qdual-pi-ind)
+Γ ; 𝒮 ⊦ (El 𝕥 ◁ 𝔗) ⇛ 𝔄 ≐ El 𝕥 ⇛ (𝔗 ⇛ 𝔄) qty
+
+Γ ; 𝒮 ⊦ 𝔄 qty
+---------------- (arity)
+Γ ; 𝒮 ⊦ 𝔄ᵗ qdual
+
+Γ ; 𝒮 ⊦ 𝔄 qty
+----------------------------------------- (end)
+Γ · 𝔄ᵗᴺ ; 𝒮[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ qty
+
+Γ ⊦ 𝒮 qctx
+----------------------------------------------- (arity-univ)
+Γ ; 𝒮 ⊦ Uᵗ ≐ ε qdual      Γ ; 𝒮 ⊦ Uᵉ ≐ U qty
+
+Γ ; 𝒮 ⊦ 𝕥 : U
+-------------------------------------------------------- (arity-el)
+Γ ; 𝒮 ⊦ (El 𝕥)ᵗ ≐ ε qdual      Γ ; 𝒮 ⊦ (El 𝕥)ᵉ ≐ El 𝕥 qty
+
+Γ ⊦ A type      Γ ▷ A ; 𝒮[↑] ⊦ 𝔄 qty
+------------------------------------------------------------------------------------------------------------ (arity-pi-ext)
+Γ ; 𝒮 ⊦ (A ⇛ 𝔄)ᵗ ≐ A ◁ 𝔄ᵗ qdual      (Γ ▷ A) · 𝔄ᵗᴺ ; 𝒮[↑(A ◁ 𝔄ᵗᴺ)] · 𝔄ᵗᵀ ⊦ (A ⇛ 𝔄)ᵉ ≐ 𝔄ᵉ qty
+
+Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔄 qty
+------------------------------------------------------------------------------------------------------------ (arity-pi-ind)
+Γ ; 𝒮 ⊦ (El 𝕥 ⇛ 𝔄)ᵗ ≐ El 𝕥 ◁ 𝔄ᵗ qdual      Γ · 𝔄ᵗᴺ ; (𝒮 ▷ El 𝕥)[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ (El 𝕥 ⇛ 𝔄)ᵉ ≐ 𝔄ᵉ qty
+
+Γ ⊦ 𝒮 qctx
+---------------- (isp-empty)
+Γ ; 𝒮 ⊦ · : ε
+
+Γ ⊦ t : A      Γ ; 𝒮 ⊦ ī : 𝔗[id, t]
+----------------------------------- (isp-ext)
+Γ ; 𝒮 ⊦ t, ī : A ◁ 𝔗
+
+Γ ; 𝒮 ⊦ 𝕥 : El 𝕦      Γ ; 𝒮 ⊦ ī : 𝔗[𝕚𝕕, 𝕥]
+------------------------------------------ (isp-ind)
+Γ ; 𝒮 ⊦ 𝕥, ī : El 𝕦 ◁ 𝔗
+
+// A sort at its indices: application to an index spine, iterated.
+
+Γ ; 𝒮 ⊦ 𝕥 : 𝔗 ⇛ U      Γ ; 𝒮 ⊦ ī : 𝔗
+------------------------------------- (qtm-app-isp)
+Γ ; 𝒮 ⊦ 𝕥 ī : U
+
+Γ ; 𝒮 ⊦ 𝕥 : U
+---------------------- (qtm-app-isp-empty)
+Γ ; 𝒮 ⊦ 𝕥 · ≐ 𝕥 : U
+
+Γ ; 𝒮 ⊦ 𝕥 : (A ◁ 𝔗) ⇛ U      Γ ; 𝒮 ⊦ t, ī : A ◁ 𝔗
+-------------------------------------------------- (qtm-app-isp-ext)
+Γ ; 𝒮 ⊦ 𝕥 (t, ī) ≐ (𝕥 t) ī : U
+
+Γ ; 𝒮 ⊦ 𝕥 : (El 𝕦 ◁ 𝔗) ⇛ U      Γ ; 𝒮 ⊦ 𝕥′, ī : El 𝕦 ◁ 𝔗
+--------------------------------------------------------- (qtm-app-isp-ind)
+Γ ; 𝒮 ⊦ 𝕥 (𝕥′, ī) ≐ (𝕥 𝕥′) ī : U
+
+Γ ⊦ 𝒮 ≼ ℓ      Γ ; 𝒮 ⊦ 𝔄 qty
+------------------------------- (refl-arity)
+Γ · ⟦𝒮⟧ ⊦ ⟦𝔄⟧ᵗ tel
+
+Γ ⊦ 𝒮 qctx
+------------------------ (refl-arity-univ)
+Γ · ⟦𝒮⟧ ⊦ ⟦U⟧ᵗ ≐ ε tel
+
+Γ ; 𝒮 ⊦ 𝕥 : U
+--------------------------- (refl-arity-el)
+Γ · ⟦𝒮⟧ ⊦ ⟦El 𝕥⟧ᵗ ≐ ε tel
+
+Γ ⊦ A type      Γ ▷ A ; 𝒮[↑] ⊦ 𝔄 qty
+------------------------------------------ (refl-arity-pi-ext)
+Γ · ⟦𝒮⟧ ⊦ ⟦A ⇛ 𝔄⟧ᵗ ≐ A[↑⟦𝒮⟧] ◁ ⟦𝔄⟧ᵗ[ξ] tel
+
+Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔄 qty
+-------------------------------------------- (refl-arity-pi-ind)
+Γ · ⟦𝒮⟧ ⊦ ⟦El 𝕥 ⇛ 𝔄⟧ᵗ ≐ El ⟦𝕥⟧ ◁ ⟦𝔄⟧ᵗ tel
+
+Γ ⊦ 𝒮 ≼ ℓ      Γ ; 𝒮 ⊦ 𝔄 qty
+------------------------------- (refl-end)
+Γ · ⟦𝒮⟧ · ⟦𝔄⟧ᵗ ⊦ ⟦𝔄⟧ᵉ type
+
+Γ ⊦ 𝒮 ≼ ℓ
+-------------------------- (refl-end-univ)
+Γ · ⟦𝒮⟧ ⊦ ⟦U⟧ᵉ ≐ 𝕌ℓ type
+
+Γ ; 𝒮 ⊦ 𝕥 : U
+------------------------------ (refl-end-el)
+Γ · ⟦𝒮⟧ ⊦ ⟦El 𝕥⟧ᵉ ≐ El ⟦𝕥⟧ type
+
+Γ ⊦ A type      Γ ▷ A ; 𝒮[↑] ⊦ 𝔄 qty
+---------------------------------------------------------------- (refl-end-pi-ext)
+(Γ · ⟦𝒮⟧ ▷ A[↑⟦𝒮⟧]) · ⟦𝔄⟧ᵗ[ξ] ⊦ ⟦A ⇛ 𝔄⟧ᵉ ≐ ⟦𝔄⟧ᵉ[ξ · ⟦𝔄⟧ᵗ] type
+
+Γ ; 𝒮 ▷ El 𝕥 ⊦ 𝔄 qty
+-------------------------------------------------- (refl-end-pi-ind)
+(Γ · ⟦𝒮⟧ ▷ El ⟦𝕥⟧) · ⟦𝔄⟧ᵗ ⊦ ⟦El 𝕥 ⇛ 𝔄⟧ᵉ ≐ ⟦𝔄⟧ᵉ type
+
+## Signatures
+
+// A signature is a closed qiit-context, or a REFERENCE x[σ] to a
+// signature entry of Σ at an instance of its parameters — the shape an
+// element reference has (el-sig-var). A reference and the signature it
+// unfolds to are ONE signature (qctx-ref-unfold), so the formers at one
+// are the formers at the other; the clause qctx-nsub-ref agrees with
+// the unfolding, as el-sub-sig-var does with el-sig-beta.
+
+### Initial algebra
+
+// The spine of the formers at 𝒮, entry by entry: each entry is the
+// λ over its arity instantiated at the entries before it, of the
+// former at its position (the code of a sort, a point constructor, or
+// ⋆ for an equation entry, whose end is the type of proofs of a
+// proposition imposed by el-qiit-path). The recursion is on a PREFIX Φ ▷ 𝔄 ⊑ᵢ 𝒮 of 𝒮 with
+// the whole 𝒮 a parameter: ι_𝒮(Φ) is the algebra of the
+// prefix, and i the POSITION of the entry, the former's index. Still
+// to be formalised: ty-qiit, el-qiit-* at the prefix algebra ι_𝒮(Φ) in
+// place of ι(𝒮), which breaks the circle between the outer rules and
+// ι's typing; and the equation ⟦𝔄⟧ ≐ Π ⟦𝔄⟧ᵗ. ⟦𝔄⟧ᵉ (induction on 𝔄,
+// by refl-end-pi-ext's substitution), which types the entries. That
+// ι(𝒮) is a spine is then a LEMMA by the outer rules, by induction
+// along 𝒮.
+
+Γ ⊦ 𝒮 qctx
+------------------------- (ini)
+Γ ⊦ ι(𝒮) ≐ ι_𝒮(𝒮) : ⟦𝒮⟧
+
+Γ ⊦ Φ ⊑ᵢ 𝒮
+---------------------------------------- (ini-prefix)
+Γ ⊦ ι_𝒮(Φ) : ⟦Φ⟧
+
+Γ ⊦ 𝒮 qctx
+---------------------- (ini-empty)
+Γ ⊦ ι_𝒮(ε) ≐ · : ε
+
+Γ ; Φ ⊦ 𝔄 qty      Γ ⊦ Φ ▷ 𝔄 ⊑ᵢ 𝒮
+Γ · 𝔄ᵗᴺ ; Φ[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ ≐ U qty
+------------------------------------------------------------------------------------ (ini-sort)
+Γ ⊦ ι_𝒮(Φ ▷ 𝔄) ≐ ι_𝒮(Φ), λ ⟦𝔄⟧ᵗ[id, ι_𝒮(Φ)]. ⌜𝒮.i ☐(⟦𝔄⟧ᵗ[id, ι_𝒮(Φ)])⌝ : ⟦Φ⟧ ▷ ⟦𝔄⟧
+
+Γ ; Φ ⊦ 𝔄 qty      Γ ⊦ Φ ▷ 𝔄 ⊑ᵢ 𝒮
+Γ · 𝔄ᵗᴺ ; Φ[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ ≐ El (⬡ⱼ ī) qty      // ⬡ⱼ a sort, by its type
+------------------------------------------------------------------------------------ (ini-point)
+Γ ⊦ ι_𝒮(Φ ▷ 𝔄) ≐ ι_𝒮(Φ), λ ⟦𝔄⟧ᵗ[id, ι_𝒮(Φ)]. 𝒮.i ☐(⟦𝔄⟧ᵗ[id, ι_𝒮(Φ)]) : ⟦Φ⟧ ▷ ⟦𝔄⟧
+
+Γ ; Φ ⊦ 𝔄 qty      Γ ⊦ Φ ▷ 𝔄 ⊑ᵢ 𝒮
+Γ · 𝔄ᵗᴺ ; Φ[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝕝 : El 𝕦
+Γ · 𝔄ᵗᴺ ; Φ[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝕣 : El 𝕦
+Γ · 𝔄ᵗᴺ ; Φ[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ ≐ El (𝕝 ≡ 𝕣) qty
+------------------------------------------------------------------------------------ (ini-eq)
+Γ ⊦ ι_𝒮(Φ ▷ 𝔄) ≐ ι_𝒮(Φ), λ ⟦𝔄⟧ᵗ[id, ι_𝒮(Φ)]. ⋆ : ⟦Φ⟧ ▷ ⟦𝔄⟧
+
+## Identity
+
+// 𝒮.𝕤 ē is formed from a signature 𝒮, a sort position and an index
+// spine, and two QIIT types are the same exactly when their
+// signatures, positions and indices are (ty-qiit, ty-qiit-inj) —
+// homogeneous with every other former. A signature is an object of a
+// space of its own, Γ ⊦ 𝒮 qctx, generated by the ToS rules above: two
+// signatures are the same when they are generated the same way from
+// the same Nova parts — entry by entry the same ToS former, at the
+// same domains and arguments. The ToS states NO law beyond the clauses
+// of its definitions and qctx-ref-unfold — it has no β and no η — so
+// its objects are compared as STRUCTURE, like universe codes. The
+// inductive-inductive self-reference is a BOUND reference (a ⬡-index)
+// inside the finite signature: sameness of signatures never unfolds
+// the fixpoint into its carrier. (It is finer than initial-algebra
+// isomorphism — it distinguishes entry reorderings; choosing this
+// granularity over the semantic one is the commitment Injectivity,
+// under Types already makes.)
+//
+// A REFERENCE IS TRANSPARENT (qctx-ref-unfold): a named QIIT is the
+// QIIT written out with the same entries, two entries with the same
+// content give the same types, and an alias (Γ ⊦ x ≔ y[σ] qctx) is
+// an abbreviation. Two references to ONE entry at the same instance
+// are the same signature without unfolding either — how the kernel
+// settles the common case, and no further law.
+//
+// The readings and the initial algebra are FUNCTIONS of the signature,
+// so the same signature has the same entries, arities, readings and
+// initial algebra.
+//
+// A NAME for a QIIT is therefore its Σ-entry: the signature is
+// given once, and every sort, constructor and eliminator of it is a
+// former at x[σ]. Consequently the
+// theory is UNIFORMLY structural, QIITs included, so (/) is a genuine
+// instance — A / R is 𝒮.𝕢 · for
+//     𝒮 = ( 𝕢 : U ; cls : (x : A) ⇛ El 𝕢 ;
+//           eq : (x y : A) ⇛ (h : Prf R[x,y]) ⇛ El (cls x ≡ cls y) )
+// — and the primitive (/) is kept for convenience, not necessity.
+
+## Formation
+
+// Every QIIT former is SATURATED — spine-applied, like S t, class a
+// and every other Nova former. The ToS is curried internally;
+// currying stops at the Nova boundary. Substitution acts through the
+// signature (𝒮[σ], Nova substitution), by the SUBSTITUTION convention.
+Γ ⊦ 𝒮 qctx
+Γ · (𝒮‖𝕤)ᵗᴺ ; 𝒮[↑(𝒮‖𝕤)ᵗᴺ] · (𝒮‖𝕤)ᵗᵀ ⊦ (𝒮‖𝕤)ᵉ ≐ U qty
+Γ ⊦ ē : ⟦𝒮‖𝕤⟧ᵗ[id, ι(𝒮)]
+------------------------------------------------ (ty-qiit)
+Γ ⊦ 𝒮.𝕤 ē type
+
+## Introduction
+
+// Point constructor, FULLY SATURATED: θ supplies every argument at
+// once. A bare curried 𝒮.𝕔 : ⟦𝔄⟧[id, ι(𝒮)] is deliberately NOT an
+// operation of the theory, and nothing is lost: a partial application
+// is a λ away, λ (𝒮.𝕔 (…, ☐₀)).
+
+Γ ⊦ 𝒮 qctx
+Γ ⊦ θ : ⟦𝒮‖𝕔⟧ᵗ[id, ι(𝒮)]
+Γ · (𝒮‖𝕔)ᵗᴺ ; 𝒮[↑(𝒮‖𝕔)ᵗᴺ] · (𝒮‖𝕔)ᵗᵀ ⊦ (𝒮‖𝕔)ᵉ ≐ El (⬡ⱼ ī) qty
+------------------------------------------------------------- (el-qiit-intro)
+Γ ⊦ 𝒮.𝕔 θ : El ⟦⬡ⱼ ī⟧[(id, θᴺ, ι(𝒮), θᵀ)]
+
+## Path
+
+// Equation constructor: a LAW — el-quot-eq's shape, generalized: the
+// two sides are the same element of their sort. No operation gives the
+// equation a proof of its own: an equation entry's read type is the
+// type of proofs of a PROPOSITION, whose one element is ⋆ (el-eq-i, the sides being the
+// same — which is what ι's equation entries are). Any data the
+// equation is conditional on (e.g. the quotient's R) is a binder of 𝔄,
+// instantiated inside θ.
+
+Γ · (𝒮‖𝕔)ᵗᴺ ; 𝒮[↑(𝒮‖𝕔)ᵗᴺ] · (𝒮‖𝕔)ᵗᵀ ⊦ 𝕝 : El 𝕦
+Γ · (𝒮‖𝕔)ᵗᴺ ; 𝒮[↑(𝒮‖𝕔)ᵗᴺ] · (𝒮‖𝕔)ᵗᵀ ⊦ 𝕣 : El 𝕦
+Γ · (𝒮‖𝕔)ᵗᴺ ; 𝒮[↑(𝒮‖𝕔)ᵗᴺ] · (𝒮‖𝕔)ᵗᵀ ⊦ (𝒮‖𝕔)ᵉ ≐ El (𝕝 ≡ 𝕣) qty
+Γ ⊦ θ : ⟦𝒮‖𝕔⟧ᵗ[id, ι(𝒮)]
+------------------------------------------------------------------------- (el-qiit-path)
+Γ ⊦ ⟦𝕝⟧[id, θᴺ, ι(𝒮), θᵀ] ≐ ⟦𝕣⟧[id, θᴺ, ι(𝒮), θᵀ] : El ⟦𝕦⟧[id, θᴺ, ι(𝒮), θᵀ]
+
+## Injectivity
+
+// The same sort type at ONE signature has the same index spine — the
+// ty-pi-inj block, extended to the QIIT former.
+
+Γ ⊦ 𝒮.𝕤 ē₀ ≐ 𝒮.𝕤 ē₁ type
+-------------------------------------------------------- (ty-qiit-inj)
+Γ ⊦ ē₀ ≐ ē₁ : ⟦𝒮‖𝕤⟧ᵗ[id, ι(𝒮)]
+
+## Elimination
+
+// THE DISPLAYED READING _ᴰ. The eliminator's data — one MOTIVE per
+// sort, one METHOD per point constructor, one COHERENCE per equation
+// constructor — is one spine d̄ of the DISPLAYED telescope ⟦𝒮⟧ᴰ 𝒰̄,
+// read over the algebra context and instantiated at the initial
+// algebra. The reading is taken at a ZONE: a prefix Φ ⊑ 𝒮 and a
+// qiit-context Φ′ with Φ ⊑ₛ Φ′, the inductive binders opened past it.
+// (That _ᴰ commutes with Nova substitution and ToS weakening,
+// ⟦Φ[σ] ⊑ Φ′[σ]⟧ᴰ ≐ ⟦Φ ⊑ Φ′⟧ᴰ[σ · ⟦𝒮⟧], (⟦𝔄⟧ᴰ 𝒰 t)[σ′] ≐
+// ⟦𝔄[σ]⟧ᴰ 𝒰 t[σ′] for σ′ the lift of σ to the zone, and _ᴰ of a ToS
+// weakening is _ᴰ weakened, are LEMMAS, as at the reading.)
+//
+// TARGETS: one slot per entry of 𝒮 — for a sort the universe its
+// motive lands in, _ for a point or equation entry; a motive into Ω
+// is NOT one into 𝕌₀ (THE TOWER), it is the target an induction into
+// a proposition names, where every coherence holds by el-prf-prop.
+
+Γ ⊦ 𝒮 qctx
+------------------- (targets-qctx)
+Γ ⊦ 𝒰̄ targets 𝒮
+
+Γ ; 𝒮 ⊦ 𝔄 qty
+------------------- (targets-qty)
+Γ ; 𝒮 ⊦ 𝒰 targets 𝔄
+
+Γ ; 𝒮 ⊦ 𝔄 qty
+Γ · 𝔄ᵗᴺ ; 𝒮[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ ≐ U qty
+Γ ⊦ 𝒰 type
+---------------------------------------- (targets-qty-sort)
+Γ ; 𝒮 ⊦ 𝒰 targets 𝔄
+
+Γ ; 𝒮 ⊦ 𝔄 qty
+Γ · 𝔄ᵗᴺ ; 𝒮[↑𝔄ᵗᴺ] · 𝔄ᵗᵀ ⊦ 𝔄ᵉ ≐ El 𝕥 qty
+------------------------------------------- (targets-qty-el)
+Γ ; 𝒮 ⊦ _ targets 𝔄
+
+Γ ctx
+----------------- (targets-qctx-empty)
+Γ ⊦ · targets ε
+
+Γ ⊦ 𝒰̄ targets Φ
+Γ ; Φ ⊦ 𝒰 targets 𝔄
+------------------------ (targets-qctx-ext)
+Γ ⊦ 𝒰̄, 𝒰 targets Φ ▷ 𝔄
+
+// LOOKUP 𝒰̄‖ᵢ — the target at position i, as ⬡ᵢ names it.
+
+Γ ⊦ 𝒰̄, 𝒰 targets Φ ▷ 𝔄
+----------------------- (targets-lookup-zero)
+(𝒰̄, 𝒰)‖₀ = 𝒰
+
+Γ ⊦ 𝒰̄, 𝒰′ targets Φ ▷ 𝔄      𝒰̄‖ᵢ = 𝒰
+------------------------------------- (targets-lookup-suc)
+(𝒰̄, 𝒰′)‖ᵢ₊₁ = 𝒰
+
+// DECODING at a target, Dec t: the type of an element of a target —
+// El at a level of the tower, Prf at Ω. DEFINED by its two clauses;
+// the target is an index, the type of t (INDICES, conventions). It is
+// what lets a clause of _ᴰ or _ˢ be stated at both targets alike.
+
+Γ ⊦ 𝒰 type      Γ ⊦ t : 𝒰
+--------------------------- (ty-dec) // definition
+Γ ⊦ Dec t type
+
+Γ ⊦ t : 𝕌ℓ
+---------------------- (ty-dec-univ) // clause
+Γ ⊦ Dec t ≐ El t type
+
+Γ ⊦ t : Ω
+----------------------- (ty-dec-prop) // clause
+Γ ⊦ Dec t ≐ Prf t type
+
+### Displayed context
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
+----------------------------------------------------------------------- (disp-qctx)
+Γ · ⟦𝒮⟧ ⊦ ⟦Φ⟧ᴰ 𝒰̄ tel
+
+Γ ⊦ 𝒮 qctx
+---------------------------- (disp-qctx-empty)
+Γ · ⟦𝒮⟧ ⊦ ⟦ε⟧ᴰ · ≐ ε tel
+
+Γ ⊦ Φ ▷ 𝔄 ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      𝒰̄‖ₙ = 𝒰
+------------------------------------------------------------------------------- (disp-qctx-ext)   // ⬡ₙ the entry itself
+Γ · ⟦𝒮⟧ ⊦ ⟦Φ ▷ 𝔄⟧ᴰ 𝒰̄ ≐ ⟦Φ⟧ᴰ 𝒰̄ ▷ ⟦𝔄⟧ᴰ 𝒰 ⟦⬡ₙ⟧[↑(⟦Φ⟧ᴰ 𝒰̄)] tel
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+-------------------------------------------------------------------------------------- (disp-zone)
+Γ · ⟦𝒮⟧ ⊦ ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ tel
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
+----------------------------------------------------------------------- (disp-zone-refl)
+Γ · ⟦𝒮⟧ ⊦ ⟦Φ ⊑ Φ⟧ᴰ 𝒰̄ ≐ ⟦Φ⟧ᴰ 𝒰̄ tel
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U
+---------------------------------------------------------------------------------------------- (disp-zone-ext)
+Γ · ⟦𝒮⟧ ⊦ ⟦Φ ⊑ Φ′ ▷ El 𝕥⟧ᴰ 𝒰̄ ≐ ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ▷ El ⟦𝕥⟧[υ] ▷ Dec ((⟦𝕥⟧ᴰ 𝒰̄)[↑] ☐₀) tel
+
+// VALUES: ⟦𝒮⟧ ≐ ⟦Φ⟧ · ⟦𝒮 ∖ Φ⟧, by qctx-remainder-lemma and refl-qtel.
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+-------------------------------------------------------------------------------------- (disp-values)
+υ : Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⇒ Γ · ⟦Φ′⟧
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
+------------------------------------------------------------------------- (disp-values-refl)
+υ ≐ ↑⟦𝒮 ∖ Φ⟧ ∘ ↑(⟦Φ⟧ᴰ 𝒰̄) : Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ⟧ᴰ 𝒰̄ ⇒ Γ · ⟦Φ⟧
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U
+---------------------------------------------------------------------------------------- (disp-values-ext)
+υ ≐ (υ ∘ ↑², ☐₁) : Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′ ▷ El 𝕥⟧ᴰ 𝒰̄ ⇒ Γ · ⟦Φ′ ▷ El 𝕥⟧
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ A type
+--------------------------------------------------------------------------------------------------------------------------------------------- (disp-exchange)
+ξᴰ ≐ (ξ · (⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)[↑ · ⟦𝒮⟧]) ∘ ξ : Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ▷ A[↑⟦𝒮⟧ ∘ ↑(⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)] ⇒ (Γ ▷ A) · ⟦𝒮[↑]⟧ · ⟦Φ[↑] ⊑ Φ′[↑]⟧ᴰ 𝒰̄
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ A type
+--------------------------------------------------------------------------------------------------------------------------------------------- (disp-exchange-inv)
+ξᴰ⁻¹ ≐ ξ⁻¹ ∘ (ξ⁻¹ · (⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)[↑]) : (Γ ▷ A) · ⟦𝒮[↑]⟧ · ⟦Φ[↑] ⊑ Φ′[↑]⟧ᴰ 𝒰̄ ⇒ Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ▷ A[↑⟦𝒮⟧ ∘ ↑(⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)]
+
+### Displayed types and terms
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝔄 qty      Γ ; Φ′ ⊦ 𝒰 targets 𝔄      Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦𝔄⟧[υ]
+---------------------------------------------------------------------------------------- (disp-qty)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦𝔄⟧ᴰ 𝒰 t type
+
+Γ ⊦ 𝒮 ≼ ℓ      Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ 𝒰 type      Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : 𝕌ℓ
+----------------------------------------------------------------- (disp-qty-univ)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦U⟧ᴰ 𝒰 t ≐ El t → 𝒰 type
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U      Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : El ⟦𝕥⟧[υ]
+-------------------------------------------------------------- (disp-qty-el)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦El 𝕥⟧ᴰ _ t ≐ Dec (⟦𝕥⟧ᴰ 𝒰̄ t) type
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ A type      Γ ▷ A ; Φ′[↑] ⊦ 𝔄 qty      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦A ⇛ 𝔄⟧[υ]
+------------------------------------------------------------------------------------- (disp-qty-pi-ext)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦
+  ⟦A ⇛ 𝔄⟧ᴰ 𝒰 t ≐ A[↑⟦𝒮⟧ ∘ ↑(⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)] → (⟦𝔄⟧ᴰ 𝒰 ((t[↑] ☐₀)[ξᴰ⁻¹]))[ξᴰ] type
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝔄 qty      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝒰 targets 𝔄
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦El 𝕥 ⇛ 𝔄⟧[υ]
+------------------------------------------------------------------------------------- (disp-qty-pi-ind)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦
+  ⟦El 𝕥 ⇛ 𝔄⟧ᴰ 𝒰 t ≐ El ⟦𝕥⟧[υ] → Dec ((⟦𝕥⟧ᴰ 𝒰̄)[↑] ☐₀) → ⟦𝔄⟧ᴰ 𝒰 (t[↑²] ☐₁) type
+
+// At the equation code, under the proof of the equation,
+// ⟦𝕥₀⟧ ≐ ⟦𝕥₁⟧ by reflection, so both images sit at one type.
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : 𝔄      Γ ; Φ′ ⊦ 𝒰 targets 𝔄
+------------------------------------------------------------------ (disp-qtm)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦𝕥⟧ᴰ 𝒰̄ : ⟦𝔄⟧ᴰ 𝒰 ⟦𝕥⟧[υ]
+
+Γ ⊦ Φ ▷ 𝔄 ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      𝒰̄‖ₙ = 𝒰
+-------------------------------------------------------------------------------- (disp-qtm-var-entry)   // an entry: its slot
+Γ · ⟦𝒮⟧ · ⟦Φ ▷ 𝔄 ⊑ Φ ▷ 𝔄⟧ᴰ 𝒰̄ ⊦ ⟦⬡₀⟧ᴰ 𝒰̄ ≐ ☐₀ : ⟦𝔄[⇑]⟧ᴰ 𝒰 ⟦⬡₀⟧[υ]
+
+Γ ⊦ Φ ▷ 𝔄 ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ⟧ᴰ 𝒰̄ ⊦ ⟦⬡ᵢ⟧ᴰ 𝒰̄ : ⟦𝔅⟧ᴰ 𝒰 ⟦⬡ᵢ⟧[υ]
+------------------------------------------------------------------------------------------ (disp-qtm-var-entry-suc)   // at the zone Φ ▷ 𝔄
+Γ · ⟦𝒮⟧ · ⟦Φ ▷ 𝔄 ⊑ Φ ▷ 𝔄⟧ᴰ 𝒰̄ ⊦ ⟦⬡ᵢ₊₁⟧ᴰ 𝒰̄ ≐ (⟦⬡ᵢ⟧ᴰ 𝒰̄)[↑] : (⟦𝔅⟧ᴰ 𝒰 ⟦⬡ᵢ⟧[υ])[↑]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U
+---------------------------------------------------------------------------------- (disp-qtm-var-zero)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′ ▷ El 𝕥⟧ᴰ 𝒰̄ ⊦ ⟦⬡₀⟧ᴰ 𝒰̄ ≐ ☐₀ : ⟦El 𝕥[⇑]⟧ᴰ _ ⟦⬡₀⟧[υ]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U      Γ ; Φ′ ⊦ Φ′‖ᵢ ≐ 𝔄 qty      Γ ; Φ′ ⊦ 𝒰 targets 𝔄
+---------------------------------------------------------------------------------------------- (disp-qtm-var-suc)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′ ▷ El 𝕥⟧ᴰ 𝒰̄ ⊦ ⟦⬡ᵢ₊₁⟧ᴰ 𝒰̄ ≐ (⟦⬡ᵢ⟧ᴰ 𝒰̄)[↑²] : ⟦𝔄[⇑]⟧ᴰ 𝒰 ⟦⬡ᵢ₊₁⟧[υ]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : A ⇛ 𝔄      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄      Γ ⊦ t : A
+--------------------------------------------------------------------------------------------------------------- (disp-qtm-app-ext)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦𝕥 t⟧ᴰ 𝒰̄ ≐ ⟦𝕥⟧ᴰ 𝒰̄ t[↑⟦𝒮⟧ ∘ ↑(⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)] : ⟦𝔄[id, t]⟧ᴰ 𝒰 ⟦𝕥 t⟧[υ]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : El 𝕦 ⇛ 𝔄      Γ ; Φ′ ▷ El 𝕦 ⊦ 𝒰 targets 𝔄      Γ ; Φ′ ⊦ 𝕥′ : El 𝕦
+--------------------------------------------------------------------------------------------------------- (disp-qtm-app-ind)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦𝕥 𝕥′⟧ᴰ 𝒰̄ ≐ ⟦𝕥⟧ᴰ 𝒰̄ ⟦𝕥′⟧[υ] (⟦𝕥′⟧ᴰ 𝒰̄) : ⟦𝔄[𝕚𝕕, 𝕥′]⟧ᴰ 𝒰 ⟦𝕥 𝕥′⟧[υ]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ A type      Γ ▷ A ; Φ′[↑] ⊦ 𝕥 : 𝔄      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄
+----------------------------------------------------------------------------------------- (disp-qtm-lam-ext)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦λ 𝕥⟧ᴰ 𝒰̄ ≐ λ (⟦𝕥⟧ᴰ 𝒰̄)[ξᴰ] : ⟦A ⇛ 𝔄⟧ᴰ 𝒰 ⟦λ 𝕥⟧[υ]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥₀ : El 𝕦      Γ ; Φ′ ⊦ 𝕥₁ : El 𝕦
+---------------------------------------------------------------------------------------------------------------------------------------------- (disp-qtm-eq)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦𝕥₀ ≡ 𝕥₁⟧ᴰ 𝒰̄ ≐ λ ((⟦𝕥₀⟧ᴰ 𝒰̄)[↑] ≡ (⟦𝕥₁⟧ᴰ 𝒰̄)[↑] ∈ Dec ((⟦𝕦⟧ᴰ 𝒰̄)[↑] ⟦𝕥₁⟧[υ][↑])) : ⟦U⟧ᴰ Ω ⟦𝕥₀ ≡ 𝕥₁⟧[υ]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝔗 qdual
+--------------------------------------- (disp-qdual)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦𝔗⟧ᴰ 𝒰̄ tel
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+--------------------------------------------- (disp-qdual-empty)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦ε⟧ᴰ 𝒰̄ ≐ ε tel
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ A type      Γ ▷ A ; Φ′[↑] ⊦ 𝔗 qdual
+------------------------------------------------------------------------------------------------------------------ (disp-qdual-ext)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦A ◁ 𝔗⟧ᴰ 𝒰̄ ≐ A[↑⟦𝒮⟧ ∘ ↑(⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄)] ◁ (⟦𝔗⟧ᴰ 𝒰̄)[ξᴰ] tel
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝔗 qdual
+------------------------------------------------------------------------------------------------------------ (disp-qdual-ind)
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ ⟦El 𝕥 ◁ 𝔗⟧ᴰ 𝒰̄ ≐ El ⟦𝕥⟧[υ] ◁ Dec ((⟦𝕥⟧ᴰ 𝒰̄)[↑] ☐₀) ◁ ⟦𝔗⟧ᴰ 𝒰̄ tel
+
+### Section telescope
+
+// THE SECTION READING _ˢ, read at a zone as _ᴰ is, in the SECTION
+// CONTEXT Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ; the DISPLAYED VALUES υᴰ
+// project it onto the displayed context. A section at the initial
+// algebra is a spine of ⟦𝒮⟧ˢ[id, ι(𝒮), d̄].
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
+----------------------------------------------------------------------- (sec-qctx)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ ⊦ ⟦Φ⟧ˢ tel
+
+Γ ⊦ 𝒰̄ targets 𝒮
+------------------------------------------------------ (sec-qctx-empty)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ ⊦ ⟦ε⟧ˢ ≐ ε tel
+
+Γ ⊦ Φ ▷ 𝔄 ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
+--------------------------------------------------------------------------------------------------------------------------------------- (sec-qctx-ext)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ ⊦ ⟦Φ ▷ 𝔄⟧ˢ ≐ ⟦Φ⟧ˢ ▷ ⟦𝔄⟧ˢ ⟦⬡ₙ⟧[↑(⟦Φ⟧ᴰ 𝒰̄)][υᴰ] (⟦⬡ₙ⟧ᴰ 𝒰̄)[↑⟦Φ⟧ˢ] tel
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+-------------------------------------------------------------------------------------- (sec-zone)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ ⊦ ⟦Φ ⊑ Φ′⟧ˢ tel
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
+----------------------------------------------------------------------- (sec-zone-refl)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ ⊦ ⟦Φ ⊑ Φ⟧ˢ ≐ ⟦Φ⟧ˢ tel
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U
+-------------------------------------------------------------------------------------- (sec-zone-ext)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ ⊦ ⟦Φ ⊑ Φ′ ▷ El 𝕥⟧ˢ ≐ ⟦Φ ⊑ Φ′⟧ˢ ▷ El ⟦𝕥⟧[υ][υᴰ] tel
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+-------------------------------------------------------------------------------------- (sec-values)
+υᴰ : Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⇒ Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
+----------------------------------------------------------------------- (sec-values-refl)
+υᴰ ≐ ↑ⁿ ∘ ↑⟦Φ⟧ˢ : Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ⟧ˢ ⇒ Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ⟧ᴰ 𝒰̄
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U
+-------------------------------------------------------------------------------------- (sec-values-ext)
+υᴰ ≐ (υᴰ ∘ ↑, ☐₀, ⟦𝕥⟧ˢ[↑] ☐₀) : Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′ ▷ El 𝕥⟧ˢ ⇒ Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′ ▷ El 𝕥⟧ᴰ 𝒰̄
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ A type
+-------------------------------------------------------------------------------------- (sec-exchange)
+ξˢ ≐ (ξᴰ · (⟦Φ ⊑ Φ′⟧ˢ)[↑ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄]) ∘ ξ : Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ▷ A[↑⟦𝒮⟧ ∘ ↑(⟦𝒮⟧ᴰ 𝒰̄) ∘ ↑(⟦Φ ⊑ Φ′⟧ˢ)] ⇒ (Γ ▷ A) · ⟦𝒮[↑]⟧ · ⟦𝒮[↑]⟧ᴰ 𝒰̄ · ⟦Φ[↑] ⊑ Φ′[↑]⟧ˢ
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ A type
+-------------------------------------------------------------------------------------- (sec-exchange-inv)
+ξˢ⁻¹ ≐ ξ⁻¹ ∘ (ξᴰ⁻¹ · (⟦Φ ⊑ Φ′⟧ˢ)[↑]) : (Γ ▷ A) · ⟦𝒮[↑]⟧ · ⟦𝒮[↑]⟧ᴰ 𝒰̄ · ⟦Φ[↑] ⊑ Φ′[↑]⟧ˢ ⇒ Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ▷ A[↑⟦𝒮⟧ ∘ ↑(⟦𝒮⟧ᴰ 𝒰̄) ∘ ↑(⟦Φ ⊑ Φ′⟧ˢ)]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝔄 qty      Γ ; Φ′ ⊦ 𝒰 targets 𝔄
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦𝔄⟧[υ]      Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ d : (⟦𝔄⟧ᴰ 𝒰 t)[υᴰ]
+-------------------------------------------------------------------------------------- (sec-qty)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦𝔄⟧ˢ t[υᴰ] d type
+
+Γ ⊦ 𝒮 ≼ ℓ      Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ 𝒰 type      Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : 𝕌ℓ      Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ d : El t[υᴰ] → 𝒰
+-------------------------------------------------------------------------------------- (sec-qty-univ)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦U⟧ˢ t[υᴰ] d ≐ El t[υᴰ] → Dec (d[↑] ☐₀) type
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U      Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : El ⟦𝕥⟧[υ]      Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ d : Dec (⟦𝕥⟧ᴰ 𝒰̄ t)[υᴰ]
+-------------------------------------------------------------------------------------- (sec-qty-el)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦El 𝕥⟧ˢ t[υᴰ] d ≐ Prf (⟦𝕥⟧ˢ t[υᴰ] ≡ d ∈ Dec (⟦𝕥⟧ᴰ 𝒰̄ t)[υᴰ]) type
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ A type      Γ ▷ A ; Φ′[↑] ⊦ 𝔄 qty      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦A ⇛ 𝔄⟧[υ]      Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ d : (⟦A ⇛ 𝔄⟧ᴰ 𝒰 t)[υᴰ]
+-------------------------------------------------------------------------------------- (sec-qty-pi-ext)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦
+  ⟦A ⇛ 𝔄⟧ˢ t[υᴰ] d ≐ A[↑⟦𝒮⟧ ∘ ↑(⟦𝒮⟧ᴰ 𝒰̄) ∘ ↑(⟦Φ ⊑ Φ′⟧ˢ)] → (⟦𝔄⟧ˢ ((t[↑] ☐₀)[ξᴰ⁻¹])[υᴰ] ((d[↑] ☐₀)[ξˢ⁻¹]))[ξˢ] type
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝔄 qty      Γ ; Φ′ ▷ El 𝕥 ⊦ 𝒰 targets 𝔄
+Γ · ⟦𝒮⟧ · ⟦Φ ⊑ Φ′⟧ᴰ 𝒰̄ ⊦ t : ⟦El 𝕥 ⇛ 𝔄⟧[υ]      Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ d : (⟦El 𝕥 ⇛ 𝔄⟧ᴰ 𝒰 t)[υᴰ]
+-------------------------------------------------------------------------------------- (sec-qty-pi-ind)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦
+  ⟦El 𝕥 ⇛ 𝔄⟧ˢ t[υᴰ] d ≐ El ⟦𝕥⟧[υ][υᴰ] → ⟦𝔄⟧ˢ (t[↑²] ☐₁)[υᴰ] (d[↑] ☐₀ (⟦𝕥⟧ˢ[↑] ☐₀)) type
+
+// ⋆ at a binder: its displayed value IS the section's image
+// (sec-values-ext); λ ⋆ at the equation code: its coherence is the
+// equation of two images of one value (sec-image).
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : 𝔄      Γ ; Φ′ ⊦ 𝒰 targets 𝔄
+-------------------------------------------------------------------------------------- (sec-qtm)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦𝕥⟧ˢ : ⟦𝔄⟧ˢ ⟦𝕥⟧[υ][υᴰ] (⟦𝕥⟧ᴰ 𝒰̄)[υᴰ]
+
+Γ ⊦ Φ ▷ 𝔄 ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
+------------------------------------------------------------------------------------------ (sec-qtm-var-entry)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ▷ 𝔄 ⊑ Φ ▷ 𝔄⟧ˢ ⊦ ⟦⬡₀⟧ˢ ≐ ☐₀ : ⟦𝔄[⇑]⟧ˢ ⟦⬡₀⟧[υ][υᴰ] (⟦⬡₀⟧ᴰ 𝒰̄)[υᴰ]
+
+Γ ⊦ Φ ▷ 𝔄 ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ⟧ˢ ⊦ ⟦⬡ᵢ⟧ˢ : ⟦𝔅⟧ˢ ⟦⬡ᵢ⟧[υ][υᴰ] (⟦⬡ᵢ⟧ᴰ 𝒰̄)[υᴰ]
+---------------------------------------------------------------------------------------------------------- (sec-qtm-var-entry-suc)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ▷ 𝔄 ⊑ Φ ▷ 𝔄⟧ˢ ⊦ ⟦⬡ᵢ₊₁⟧ˢ ≐ ⟦⬡ᵢ⟧ˢ[↑] : (⟦𝔅⟧ˢ ⟦⬡ᵢ⟧[υ][υᴰ] (⟦⬡ᵢ⟧ᴰ 𝒰̄)[υᴰ])[↑]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U
+-------------------------------------------------------------------------------------- (sec-qtm-var-zero)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′ ▷ El 𝕥⟧ˢ ⊦ ⟦⬡₀⟧ˢ ≐ ⋆ : ⟦El 𝕥[⇑]⟧ˢ ⟦⬡₀⟧[υ][υᴰ] (⟦⬡₀⟧ᴰ 𝒰̄)[υᴰ]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : U      Γ ; Φ′ ⊦ Φ′‖ᵢ ≐ 𝔄 qty      Γ ; Φ′ ⊦ 𝒰 targets 𝔄
+-------------------------------------------------------------------------------------- (sec-qtm-var-suc)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′ ▷ El 𝕥⟧ˢ ⊦ ⟦⬡ᵢ₊₁⟧ˢ ≐ ⟦⬡ᵢ⟧ˢ[↑] : ⟦𝔄[⇑]⟧ˢ ⟦⬡ᵢ₊₁⟧[υ][υᴰ] (⟦⬡ᵢ₊₁⟧ᴰ 𝒰̄)[υᴰ]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : A ⇛ 𝔄      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄      Γ ⊦ t : A
+-------------------------------------------------------------------------------------- (sec-qtm-app-ext)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦𝕥 t⟧ˢ ≐ ⟦𝕥⟧ˢ t[↑⟦𝒮⟧ ∘ ↑(⟦𝒮⟧ᴰ 𝒰̄) ∘ ↑(⟦Φ ⊑ Φ′⟧ˢ)] : ⟦𝔄[id, t]⟧ˢ ⟦𝕥 t⟧[υ][υᴰ] (⟦𝕥 t⟧ᴰ 𝒰̄)[υᴰ]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : El 𝕦 ⇛ 𝔄      Γ ; Φ′ ▷ El 𝕦 ⊦ 𝒰 targets 𝔄      Γ ; Φ′ ⊦ 𝕥′ : El 𝕦
+-------------------------------------------------------------------------------------- (sec-qtm-app-ind)   // the argument's image: sec-image
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦𝕥 𝕥′⟧ˢ ≐ ⟦𝕥⟧ˢ ⟦𝕥′⟧[υ][υᴰ] : ⟦𝔄[𝕚𝕕, 𝕥′]⟧ˢ ⟦𝕥 𝕥′⟧[υ][υᴰ] (⟦𝕥 𝕥′⟧ᴰ 𝒰̄)[υᴰ]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ⊦ A type      Γ ▷ A ; Φ′[↑] ⊦ 𝕥 : 𝔄      Γ ▷ A ; Φ′[↑] ⊦ 𝒰 targets 𝔄
+-------------------------------------------------------------------------------------- (sec-qtm-lam-ext)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦λ 𝕥⟧ˢ ≐ λ ⟦𝕥⟧ˢ[ξˢ] : ⟦A ⇛ 𝔄⟧ˢ ⟦λ 𝕥⟧[υ][υᴰ] (⟦λ 𝕥⟧ᴰ 𝒰̄)[υᴰ]
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥₀ : El 𝕦      Γ ; Φ′ ⊦ 𝕥₁ : El 𝕦
+-------------------------------------------------------------------------------------- (sec-qtm-eq)
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ ⟦𝕥₀ ≡ 𝕥₁⟧ˢ ≐ λ ⋆ : ⟦U⟧ˢ ⟦𝕥₀ ≡ 𝕥₁⟧[υ][υᴰ] (⟦𝕥₀ ≡ 𝕥₁⟧ᴰ 𝒰̄)[υᴰ]
+
+// IMAGE: the displayed value of an El-term, through υᴰ, is the
+// section's image of its value — at a binder by sec-values-ext, at a
+// constructor by reflection at its point slot of ⟦Φ⟧ˢ.
+
+Γ ⊦ Φ ⊑ₙ 𝒮      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ Φ ⊑ₛ Φ′
+Γ ; Φ′ ⊦ 𝕥 : El 𝕦
+-------------------------------------------------------------------------------------- (sec-image)   // LEMMA, by induction on 𝕥
+Γ · ⟦𝒮⟧ · ⟦𝒮⟧ᴰ 𝒰̄ · ⟦Φ ⊑ Φ′⟧ˢ ⊦ (⟦𝕥⟧ᴰ 𝒰̄)[υᴰ] ≐ ⟦𝕦⟧ˢ ⟦𝕥⟧[υ][υᴰ] : Dec (⟦𝕦⟧ᴰ 𝒰̄ ⟦𝕥⟧[υ])[υᴰ]
+
+### Sections
+
+// A SECTION of d̄ is a spine h̄ of the section telescope at the
+// initial algebra; THE ELIMINATOR 𝒮-elim d̄ is the one the initial
+// algebra has. A SLOT is its position's variable, instantiated
+// (disp-lookup, sec-lookup: lemmas, el-var at the slot); the
+// eliminator is the spine of its slots (sp-eta).
+
+Γ ⊦ 𝒮 qctx      Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ d̄ : (⟦𝒮⟧ᴰ 𝒰̄)[id, ι(𝒮)]
+---------------------------------------------------------------------------------------- (el-qiit-elim)
+Γ ⊦ 𝒮-elim d̄ : ⟦𝒮⟧ˢ[id, ι(𝒮), d̄]
+
+Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ d̄ : (⟦𝒮⟧ᴰ 𝒰̄)[id, ι(𝒮)]
+Γ ; 𝒮 ⊦ 𝒮‖ᵢ ≐ 𝔄 qty      𝒰̄‖ᵢ = 𝒰
+---------------------------------------------------------------------------------------- (disp-lookup) // LEMMA
+Γ ⊦ ☐ᵢ[id, ι(𝒮), d̄] : (⟦𝔄⟧ᴰ 𝒰 ⟦⬡ᵢ⟧[υ])[id, ι(𝒮), d̄]
+
+Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ d̄ : (⟦𝒮⟧ᴰ 𝒰̄)[id, ι(𝒮)]
+Γ ⊦ h̄ : ⟦𝒮⟧ˢ[id, ι(𝒮), d̄]      Γ ; 𝒮 ⊦ 𝒮‖ᵢ ≐ 𝔄 qty
+---------------------------------------------------------------------------------------- (sec-lookup) // LEMMA
+Γ ⊦ ☐ᵢ[id, ι(𝒮), d̄, h̄] : (⟦𝔄⟧ˢ ⟦⬡ᵢ⟧[υ][υᴰ] (⟦⬡ᵢ⟧ᴰ 𝒰̄)[υᴰ])[id, ι(𝒮), d̄, h̄]
+
+## Computation
+
+// (β) is el-reflect at a point slot: ☐ᵢ[id, ι(𝒮), d̄, 𝒮-elim d̄] θ, i a
+// point entry, proves, by
+// sec-lookup and the clauses of _ˢ, that the sort eliminator at the
+// saturated constructor is the method at the arguments and their
+// induction hypotheses — the eliminator's own values (sec-image);
+// reflected, that is the β law. EQUATION constructors have no β: their
+// slots are ⋆.
+
+Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ d̄ : (⟦𝒮⟧ᴰ 𝒰̄)[id, ι(𝒮)]
+Γ ; 𝒮 ⊦ 𝒮‖ᵢ ≐ 𝔄 qty      Γ ⊦ θ : ⟦𝔄⟧ᵗ[id, ι(𝒮)]      Γ ⊦ ☐ᵢ[id, ι(𝒮), d̄, 𝒮-elim d̄] θ : Prf (a₀ ≡ a₁ ∈ A)
+---------------------------------------------------------------------------------------- (el-qiit-beta)   // LEMMA, el-reflect
+Γ ⊦ a₀ ≐ a₁ : A
+
+## Uniqueness
+
+// (η) — the section is unique (initiality): two maps out of a QIIT
+// that agree on all constructors are the same.
+
+Γ ⊦ 𝒰̄ targets 𝒮      Γ ⊦ d̄ : (⟦𝒮⟧ᴰ 𝒰̄)[id, ι(𝒮)]
+Γ ⊦ h̄ : ⟦𝒮⟧ˢ[id, ι(𝒮), d̄]
+---------------------------------------------------------------------------------------- (el-qiit-eta)
+Γ ⊦ h̄ ≐ 𝒮-elim d̄ : ⟦𝒮⟧ˢ[id, ι(𝒮), d̄]
+
+## Notes
+
+//   * SUBSUMPTION. ℕ is 𝒮.𝕟 · for 𝒮 = (𝕟 : U; Z : El 𝕟;
+//     S : (𝕧 : El 𝕟) ⇛ El 𝕟). The quotient A / R is 𝒮.𝕢 · for the
+//     signature under IDENTITY above. The disjoint union A ⊎ B is
+//     𝒮.𝕤 · for 𝒮 = (𝕤 : U; inl : (x : A) ⇛ El 𝕤;
+//     inr : (y : B) ⇛ El 𝕤) — two external-domain points, no
+//     equations; its eliminator's β and η are el-qiit-beta/-eta at
+//     that signature, which is exactly why ⊎'s standalone rules could
+//     be READ OFF the scheme. An indexed inductive type
+//     (well-founded trees included) is a sorts-and-points signature:
+//     sorts with index arities over I, one point constructor per node
+//     shape whose inductive binders are the subtrees. Because QIIT
+//     equality is structural (IDENTITY above), these are genuine
+//     equalities, not just encodings: ℕ and (/) are kept for
+//     convenience but are DERIVABLE, each a one-line signature.
+//     (The bounds agree — ℕ's signature embeds no Nova types at all,
+//     so it is bounded by 0, and a quotient's, A bounded by ℓ with
+//     R : Ω, by ℓ — so lvl-nat and lvl-quot are subsumed too.)
+//   * RELAXATION. Strict positivity is GRAMMATICAL — Π domains are
+//     only Nova types (sort-free: the Nova zone has no inductive
+//     variables) or El-codes; U and Π-types never occur left of a ⇛.
+//     This grammar is the DECIDABLE proxy for a semantic condition:
+//     that the signature's operator be monotone on the lattice of
+//     relations (the setoid congruences over the carrier). A
+//     future revision could widen the domain grammar and instead
+//     discharge a monotonicity obligation as an ordinary premise,
+//     admitting monotone-but-not-positive operators; postulated here
+//     in the positive fragment only.
+//   * SEMANTICS. The postulate asserts that 𝒮's INITIAL ALGEBRA exists
+//     in the setoid model: carriers are the constructor terms, the
+//     setoid relation is the congruence GENERATED by the equation
+//     constructors (no quotienting step — coarsening the relation IS
+//     the quotient), 𝒮-elim is the unique section into any displayed
+//     algebra (el-qiit-eta), and β holds on the nose. This is the
+//     initiality commitment of Altenkirch–Kaposi–Kovács (finitary QIITs),
+//     transported to the proof-irrelevant setoid setting where the
+//     coherence tower degenerates. As with the injectivity rules,
+//     models that fail initiality are hereby excluded.
+
+## Example
+
+// (inductive-inductive: contexts and types). The signature
+//     𝒮 = ( Con : U
+//         ; Ty  : (𝕘 : El Con) ⇛ U
+//         ; ⋄   : El Con
+//         ; ext : (𝕘 : El Con) ⇛ (𝕒 : El (Ty 𝕘)) ⇛ El Con      # Γ ▷ A
+//         ; u   : (𝕘 : El Con) ⇛ El (Ty 𝕘)
+//         ; pi  : (𝕘 : El Con) ⇛ (𝕒 : El (Ty 𝕘))
+//                   ⇛ (𝕓 : El (Ty (ext 𝕘 𝕒))) ⇛ El (Ty 𝕘) )
+//   gives types 𝒮.Con · and 𝒮.Ty c (Ty indexed by Con); induction is
+//   induction-induction — a motive for Con and one for Ty over it, the
+//   methods respecting the dependency.
+//
+// EXAMPLE (quotient: finite multisets over an external type A).
+//     𝒮 = ( Bag : U
+//         ; nil : El Bag
+//         ; ins : (x : A) ⇛ (𝕞 : El Bag) ⇛ El Bag              # x ∷ m
+//         ; swp : (x y : A) ⇛ (𝕞 : El Bag)
+//                   ⇛ El (ins x (ins y 𝕞) ≡ ins y (ins x 𝕞)) )
+//   swp is an equation constructor; 𝒮.Bag ·'s eliminator carries the
+//   coherence premise that the method for ins is invariant under
+//   swapping the two heads — the multiset laws, no transport.
+
+# Coinductive types (polynomial codes)
+//
+// The dual scheme to QIITs, in its smallest useful form: a POLYNOMIAL
+// 𝔽 is a one-hole strictly positive code, no binders over the hole,
+// no internal fixpoints. The polarity is Π's, not ℕ's: elements are
+// compared by observation (el-nu-eta). A polynomial is an object of a
+// space of its own, Γ ⊦ 𝔽 poly, compared as structure like a QIIT
+// signature; unlike one, it has no Σ-entry.
+//
+// THE EXTENSIONAL PAYOFF, dual to the QIIT section's: uniqueness of
+// the corecursor is a plain law. In intensional
+// theories judgemental finality is rejected as undecidable, and
+// coinductive equality degenerates into hand-rolled bisimulation
+// setoids; here sameness is already reflection-strong, so el-nu-eta is
+// homogeneous with el-qiit-eta — and BISIMULATION IMPLIES EQUALITY
+// becomes a corollary rather than a discipline.
+
+## Polynomials
+
+// Grammar. A left-hand type `a` BINDS a Nova variable in its body,
+// exactly as ty-sigma/ty-pi bind; the two product forms are
+// distinguished by their left-hand side. The hole 𝕏 never occurs left
+// of a → — strict positivity is GRAMMATICAL, with nothing to check
+// (the same decidable-proxy commitment as RELAXATION in the QIIT
+// notes: here the semantic condition is that 𝔽's operator be monotone
+// on the setoid lattice).
+
+//   polynomial
+    𝔽, 𝔾 ::= 𝕏               // the hole
+           | K t             // constant at a code
+           | 𝔽 × 𝔽           // product
+           | 𝔽 ⊎ 𝔽           // sum — onto the native ⊎
+           | t × 𝔽        // dependent pair over external data
+                             //   (binds a NOVA variable)
+           | t → 𝔽        // exponent with external domain
+                             //   (binds a NOVA variable)
+
+Γ ctx
+--------------- (poly-hole)
+Γ ⊦ 𝕏 poly
+
+Γ ⊦ a type
+---------------- (poly-const)
+Γ ⊦ K a poly
+
+Γ ⊦ 𝔽 poly      Γ ⊦ 𝔾 poly
+---------------------------- (poly-prod)
+Γ ⊦ 𝔽 × 𝔾 poly
+
+Γ ⊦ 𝔽 poly      Γ ⊦ 𝔾 poly
+---------------------------- (poly-sum)
+Γ ⊦ 𝔽 ⊎ 𝔾 poly
+
+Γ ▷ a ⊦ 𝔽 poly
+---------------------------------- (poly-sigma)
+Γ ⊦ a × 𝔽 poly
+
+Γ ▷ a ⊦ 𝔽 poly
+---------------------------------- (poly-pi)
+Γ ⊦ a → 𝔽 poly
+
+// REFLECTION ⌊𝔽⌋(c): the type with the hole filled by Γ ⊦ c type —
+// DEFINED by recursion on 𝔽, ty-poly its form and ty-poly-* its
+// clauses.
+
+Γ ⊦ 𝔽 poly      Γ ⊦ c type
+--------------------------------------- (ty-poly) // definition
+Γ ⊦ ⌊𝔽⌋(c) type
+
+Γ ⊦ c type
+----------------------- (ty-poly-hole)
+Γ ⊦ ⌊𝕏⌋(c) ≐ c type
+
+Γ ⊦ a type      Γ ⊦ c type
+--------------------------- (ty-poly-const)
+Γ ⊦ ⌊K a⌋(c) ≐ a type
+
+Γ ⊦ 𝔽 × 𝔾 poly      Γ ⊦ c type
+------------------------------------------------ (ty-poly-prod)   // ty-sigma, non-dependent
+Γ ⊦ ⌊𝔽 × 𝔾⌋(c) ≐ ⌊𝔽⌋(c) × ⌊𝔾⌋(c)[↑] type
+
+Γ ⊦ 𝔽 ⊎ 𝔾 poly      Γ ⊦ c type
+------------------------------------------------ (ty-poly-sum)
+Γ ⊦ ⌊𝔽 ⊎ 𝔾⌋(c) ≐ ⌊𝔽⌋(c) ⊎ ⌊𝔾⌋(c) type
+
+Γ ⊦ a × 𝔽 poly      Γ ⊦ c type
+------------------------------------------------ (ty-poly-sigma)
+Γ ⊦ ⌊a × 𝔽⌋(c) ≐ a × ⌊𝔽⌋(c[↑]) type
+
+Γ ⊦ a → 𝔽 poly      Γ ⊦ c type
+------------------------------------------------ (ty-poly-pi)
+Γ ⊦ ⌊a → 𝔽⌋(c) ≐ a → ⌊𝔽⌋(c[↑]) type
+
+// FUNCTORIAL ACTION map_𝔽 g, a function — DEFINED by recursion on 𝔽,
+// el-map its form and el-map-* its clauses. The functor laws —
+// map_𝔽 (λ ☐₀) ≐ λ ☐₀, and map of a composite is the composite of the
+// maps, pointwise — are LEMMAS per polynomial (β, η and ⊎-eta per
+// former).
+
+Γ ⊦ 𝔽 poly      Γ ⊦ c₀ type      Γ ⊦ c₁ type      Γ ⊦ g : c₀ → c₁[↑]
+---------------------------------------------------------------------- (el-map) // definition
+Γ ⊦ map_𝔽 g : ⌊𝔽⌋(c₀) → ⌊𝔽⌋(c₁)[↑]
+
+Γ ⊦ map_𝕏 g : ⌊𝕏⌋(c₀) → ⌊𝕏⌋(c₁)[↑]      Γ ⊦ x : c₀
+---------------------------------------------------- (el-map-hole)
+Γ ⊦ map_𝕏 g x ≐ g x : c₁
+
+Γ ⊦ map_{K a} g : ⌊K a⌋(c₀) → ⌊K a⌋(c₁)[↑]      Γ ⊦ x : a
+---------------------------------------------------------- (el-map-const)
+Γ ⊦ map_{K a} g x ≐ x : a
+
+Γ ⊦ map_{𝔽 × 𝔾} g : ⌊𝔽 × 𝔾⌋(c₀) → ⌊𝔽 × 𝔾⌋(c₁)[↑]      Γ ⊦ p : ⌊𝔽 × 𝔾⌋(c₀)
+----------------------------------------------------------------------------- (el-map-prod)
+Γ ⊦ map_{𝔽 × 𝔾} g p ≐ (map_𝔽 g (p .π₁) , map_𝔾 g (p .π₂)) : ⌊𝔽 × 𝔾⌋(c₁)
+
+Γ ⊦ map_{𝔽 ⊎ 𝔾} g : ⌊𝔽 ⊎ 𝔾⌋(c₀) → ⌊𝔽 ⊎ 𝔾⌋(c₁)[↑]      Γ ⊦ s : ⌊𝔽 ⊎ 𝔾⌋(c₀)
+------------------------------------------------------------------------------------------- (el-map-sum)
+Γ ⊦ map_{𝔽 ⊎ 𝔾} g s ≐ ⊎-elim (inj₁ ((map_𝔽 g)[↑] ☐₀)) (inj₂ ((map_𝔾 g)[↑] ☐₀)) s : ⌊𝔽 ⊎ 𝔾⌋(c₁)
+
+Γ ⊦ map_{a × 𝔽} g : ⌊a × 𝔽⌋(c₀) → ⌊a × 𝔽⌋(c₁)[↑]      Γ ⊦ p : ⌊a × 𝔽⌋(c₀)
+----------------------------------------------------------------------------- (el-map-sigma)
+Γ ⊦ map_{a × 𝔽} g p ≐ (p .π₁ , map_{𝔽[id, p .π₁]} g (p .π₂)) : ⌊a × 𝔽⌋(c₁)
+
+Γ ⊦ map_{a → 𝔽} g : ⌊a → 𝔽⌋(c₀) → ⌊a → 𝔽⌋(c₁)[↑]      Γ ⊦ f : ⌊a → 𝔽⌋(c₀)
+----------------------------------------------------------------------------- (el-map-pi)
+Γ ⊦ map_{a → 𝔽} g f ≐ λ (map_𝔽 g[↑] (f[↑] ☐₀)) : ⌊a → 𝔽⌋(c₁)
+
+## Identity
+
+// ν 𝔽 is formed from its polynomial: two ν-types are the same exactly
+// when their polynomials are (ty-nu, ty-nu-inj), and polynomials are
+// compared as STRUCTURE — the polynomial rules state no law — so
+// sameness never unfolds the fixpoint into its body. ν 𝔽 and ⌊𝔽⌋(ν 𝔽)
+// are ISOMORPHIC (out one way; in, in the Notes, the other) and
+// deliberately never the same type — same commitment as the QIIT
+// IDENTITY paragraph.
+
+## Formation
+
+Γ ⊦ 𝔽 poly
+----------------- (ty-nu)
+Γ ⊦ ν 𝔽 type
+
+Γ ⊦ ν 𝔽₀ ≐ ν 𝔽₁ type
+---------------------- (ty-nu-inj)
+Γ ⊦ 𝔽₀ ≐ 𝔽₁ poly
+
+## Elimination
+
+Γ ⊦ t : ν 𝔽
+------------------------- (el-nu-e)
+Γ ⊦ out t : ⌊𝔽⌋(ν 𝔽)
+
+## Introduction
+
+Γ ⊦ 𝔽 poly      Γ ⊦ a type
+Γ ▷ a ⊦ f : ⌊𝔽⌋(a)[↑]
+Γ ⊦ t : a
+---------------------------- (el-nu-i)   // the carrier a: ANY type
+Γ ⊦ corec 𝔽 f t : ν 𝔽
+
+## Computation
+
+Γ ⊦ 𝔽 poly      Γ ⊦ a type
+Γ ▷ a ⊦ f : ⌊𝔽⌋(a)[↑]
+Γ ⊦ x : a
+--------------------------------------------------------------------- (el-nu-beta)
+Γ ⊦ out (corec 𝔽 f x) ≐ map_𝔽 (λ (corec 𝔽[↑] f[↑ ▷ a] ☐₀)) (f[id, x]) : ⌊𝔽⌋(ν 𝔽)
+
+## Uniqueness
+
+// (η) — the coinduction principle, el-quot-eta's shape:
+// any candidate commuting with the observation IS the corecursor.
+
+Γ ⊦ 𝔽 poly      Γ ⊦ a type
+Γ ▷ a ⊦ f : ⌊𝔽⌋(a)[↑]
+Γ ▷ a ⊦ h : (ν 𝔽)[↑]
+Γ ▷ a ⊦ out h ≐ (map_𝔽 (λ h))[↑] f : ⌊𝔽⌋(ν 𝔽)[↑]
+Γ ⊦ x : a
+------------------------------------------------------------- (el-nu-eta)
+Γ ⊦ h[id, x] ≐ corec 𝔽 f x : ν 𝔽
+
+// Corollary (two-candidate form, as at ℕ and ⊎): two maps into ν 𝔽
+// commuting with out through the same coalgebra are equal — chain
+// el-nu-eta through the corecursor they both equal. This is the
+// internal BISIMULATION-IMPLIES-EQUALITY principle: a bisimulation
+// is a coalgebra on its own carrier, and its two projections
+// commute.
+
+## Coinduction, relational form
+
+// el-nu-eta's corollary, displayed as a LEMMA for the kernel's use
+// (the el-squash-e-eq precedent). It needs THE RELATOR lift_𝔽(R) — the
+// relation lifting of a polynomial, for a relation R on a type c, a
+// function into Ω — DEFINED by recursion on 𝔽, el-relator its form and
+// el-relator-* its clauses: the sum by ⊎-elim at motive Ω, ⊥ = ∥𝟘∥ off
+// the diagonal; at a
+// dependent pair the second components are compared under the
+// equation of the first, where their types agree by el-reflect — no
+// transport, the same extensional degeneration as the QIIT ᴰ-clauses.
+
+Γ ⊦ 𝔽 poly      Γ ⊦ c type      Γ ▷ c ▷ c[↑] ⊦ R : Ω
+------------------------------------------------------------------ (el-relator) // definition
+Γ ⊦ lift_𝔽(R) : ⌊𝔽⌋(c) → ⌊𝔽⌋(c)[↑] → Ω
+
+Γ ⊦ lift_𝕏(R) : ⌊𝕏⌋(c) → ⌊𝕏⌋(c)[↑] → Ω      Γ ⊦ u : c      Γ ⊦ v : c
+------------------------------------------------------------------------ (el-relator-hole)
+Γ ⊦ lift_𝕏(R) u v ≐ R[id, u, v] : Ω
+
+Γ ⊦ lift_{K a}(R) : ⌊K a⌋(c) → ⌊K a⌋(c)[↑] → Ω      Γ ⊦ u : a      Γ ⊦ v : a
+------------------------------------------------------------------------------ (el-relator-const)
+Γ ⊦ lift_{K a}(R) u v ≐ (u ≡ v ∈ a) : Ω
+
+Γ ⊦ lift_{𝔽 × 𝔾}(R) : ⌊𝔽 × 𝔾⌋(c) → ⌊𝔽 × 𝔾⌋(c)[↑] → Ω      Γ ⊦ u : ⌊𝔽 × 𝔾⌋(c)      Γ ⊦ v : ⌊𝔽 × 𝔾⌋(c)
+------------------------------------------------------------------------------------------------- (el-relator-prod)
+Γ ⊦ lift_{𝔽 × 𝔾}(R) u v ≐ ∥Prf (lift_𝔽(R) (u .π₁) (v .π₁)) × Prf (lift_𝔾(R) (u .π₂) (v .π₂))[↑]∥ : Ω
+
+Γ ⊦ lift_{𝔽 ⊎ 𝔾}(R) : ⌊𝔽 ⊎ 𝔾⌋(c) → ⌊𝔽 ⊎ 𝔾⌋(c)[↑] → Ω      Γ ⊦ u : ⌊𝔽 ⊎ 𝔾⌋(c)      Γ ⊦ v : ⌊𝔽 ⊎ 𝔾⌋(c)
+------------------------------------------------------------------------------------------------------------- (el-relator-sum)
+Γ ⊦ lift_{𝔽 ⊎ 𝔾}(R) u v ≐ ⊎-elim (⊎-elim (lift_𝔽(R)[↑ ∘ ↑] ☐₁ ☐₀) ∥𝟘∥ v[↑]) (⊎-elim ∥𝟘∥ (lift_𝔾(R)[↑ ∘ ↑] ☐₁ ☐₀) v[↑]) u : Ω
+
+Γ ⊦ lift_{a × 𝔽}(R) : ⌊a × 𝔽⌋(c) → ⌊a × 𝔽⌋(c)[↑] → Ω      Γ ⊦ u : ⌊a × 𝔽⌋(c)      Γ ⊦ v : ⌊a × 𝔽⌋(c)
+------------------------------------------------------------------------------------------------- (el-relator-sigma)
+Γ ⊦ lift_{a × 𝔽}(R) u v ≐ ∥Prf (u .π₁ ≡ v .π₁ ∈ a) × Prf (lift_{𝔽[id, u .π₁]}(R)[↑] (u[↑] .π₂) (v[↑] .π₂))∥ : Ω
+
+Γ ⊦ lift_{a → 𝔽}(R) : ⌊a → 𝔽⌋(c) → ⌊a → 𝔽⌋(c)[↑] → Ω      Γ ⊦ u : ⌊a → 𝔽⌋(c)      Γ ⊦ v : ⌊a → 𝔽⌋(c)
+------------------------------------------------------------------------------------------------- (el-relator-pi)
+Γ ⊦ lift_{a → 𝔽}(R) u v ≐ ∥a → Prf (lift_𝔽(R[↑ ▷ c ▷ c[↑]]) (u[↑] ☐₀) (v[↑] ☐₀))∥ : Ω
+
+Γ ⊦ 𝔽 poly
+Γ ▷ ν 𝔽 ▷ (ν 𝔽)[↑] ⊦ R : Ω
+Γ ⊦ p : Prf R[id, t₀, t₁]
+Γ ▷ ν 𝔽 ▷ (ν 𝔽)[↑] ▷ Prf R ⊦ q : Prf (lift_𝔽(R)[↑ ∘ ↑ ∘ ↑] (out ☐₂) (out ☐₁))
+Γ ⊦ t₀ : ν 𝔽      Γ ⊦ t₁ : ν 𝔽
+------------------------------------------------------------------- (el-nu-coind) // LEMMA: Derivation, below
+Γ ⊦ t₀ ≐ t₁ : ν 𝔽
+
+## Derivation
+
+// (of el-nu-coind). From R build the subset carrier
+// b ≔ (νᶜ × νᶜ) × prf R — νᶜ the ν-code, prf the derivable prf-code
+// of the Ω block's impredicativity note — with the coalgebra
+// observing the FIRST component, the closure q transporting the
+// invariant to the tails; both projections commute with out (the
+// second by q's head equations, reflected), so el-nu-eta equates
+// them through the corecursor, and instantiating at (t₀, t₁, p)
+// gives the conclusion.
+
+## Substitution
+
+// Substitution in a polynomial, with the SUBSTITUTION convention's
+// clauses (the hole is inert); ⌊−⌋, map and lift commute with it, by
+// induction on 𝔽.
+
+Γ ⊦ 𝔽 poly      σ : Θ ⇒ Γ
+-------------------------- (poly-sub) // definition
+Θ ⊦ 𝔽[σ] poly
+
+## Notes
+
+//   * LAMBEK. in ≔ λ (corec 𝔽 (map_𝔽 (λ (out ☐₀)) ☐₀) ☐₀), at the
+//     carrier ⌊𝔽⌋(ν 𝔽), inverts out — out ∘ in by el-nu-beta plus
+//     the functor laws, in ∘ out by el-nu-eta — so
+//     ν 𝔽 ≅ ⌊𝔽⌋(ν 𝔽) elementwise, while the TYPES stay distinct
+//     (IDENTITY above).
+//   * SUBSUMPTION (conservativity). Every ν 𝔽 is definable: with
+//     F̂ⁿ(𝟙) : 𝕌ℓ by ℕ-elim at motive 𝕌ℓ (a 𝕌(ℓ + 1) family), the ℕ-indexed limit
+//         (g : ℕ → (F̂ⁿ 𝟙)-family) × (restriction coherence)
+//     is a final 𝔽-coalgebra — containers preserve this limit — with
+//     out, corec and both laws provable (β up to lemmas, η by
+//     ℕ-induction and funext-via-reflection). The scheme is retained
+//     for structural identity, one-step β, and the uniform η; the
+//     encoding is its justification, exactly as the QIIT SEMANTICS
+//     note is for that scheme.
+//   * SEMANTICS. In the setoid model the carrier of ν 𝔽 is the
+//     meta-level limit above (the descending chain of the monotone
+//     operator, converging at ω), and the relation is the LARGEST
+//     BISIMULATION — el-nu-eta is finality, validated on the nose.
+//     Models that fail finality are hereby excluded, as models
+//     failing initiality are by the QIIT notes.
+//   * DELIBERATE OMISSIONS, each with a known upgrade path: no
+//     internal fixpoints in the grammar (interleaved nesting like
+//     ν of X ↦ A × List X needs the inner functor reified to
+//     shape-and-positions form by hand; non-interleaved nesting is
+//     free through K-constants at previously formed ν/QIIT codes);
+//     no indexed or mutual coinductive sorts and no coequations
+//     (those want the full dual theory of cosignatures); no ν under
+//     a QIIT constructor domain (an inner ν forces infinitary
+//     branching, which the finitary ToS grammar excludes).
+//
+// EXAMPLES.
+//     Stream a  ≔ ν (K a × 𝕏)
+//     Conat     ≔ ν (K 𝟙 ⊎ 𝕏)
+//     Colist a  ≔ ν (K 𝟙 ⊎ (K a × 𝕏))
+//     Cotree a  ≔ ν (K 𝟙 ⊎ (K a × (𝕏 × 𝕏)))    # leaf/node infinite trees
+//     Moore a b ≔ ν (K b × (a → 𝕏))
+//   head, tail, and friends are out followed by projections and
+//   ⊎-elim; constructors (cons, and Cotree's leaf/node) are in
+//   instances. Surface codata declarations elaborate to
+//   ν-polynomials — the elaborator's business.
+
+# Bounds
+
+// Γ ⊦ A ≼ ℓ: the level ℓ BOUNDS the type A. A PROPERTY of the type
+// (PROPERTIES, conventions), generated by the clauses below — lvl-lift
+// and one clause per former — and likewise of a telescope, a signature,
+// a qiit-type and a polynomial: ℓ bounds every type in it. The bound
+// is what a universe asks of the types it codes (univ-i) and what a
+// QIIT signature is read at (THE LEVEL OF A READING); nothing else in
+// the theory consults it.
+//  * EVERY TYPE HAS A BOUND, by induction on how it is generated: there
+//    is a clause at every former. So does every telescope, signature
+//    and polynomial, being finite.
+//  * A bound is of the OBJECT: types that are the same have the same
+//    bounds, however they were formed. In particular a signature
+//    reference x[σ] has the bounds of the signature it unfolds to
+//    (qctx-ref-unfold), and needs no clause.
+//  * NOTHING IS READ BACK: no clause concludes a bound of A from a
+//    bound of A → B.
+
+Γ ⊦ A ≼ ℓ      ℓ ≤ ℓ′
+--------------------- (lvl-lift) // cumulativity: the bound is monotone
+Γ ⊦ A ≼ ℓ′
+
+## Types
+
+Γ ctx
+--------------- (lvl-univ) // one level up, never at its own (Girard)
+Γ ⊦ 𝕌ℓ ≼ ℓ + 1
+
+Γ ⊦ a : 𝕌ℓ
+------------- (lvl-el)
+Γ ⊦ El a ≼ ℓ
+
+Γ ctx
+---------- (lvl-prop) // and NOT 0: no ⌜Ω⌝ : 𝕌₀ (THE TOWER)
+Γ ⊦ Ω ≼ 1
+
+Γ ⊦ p : Ω
+-------------- (lvl-prf) // the bottom of the tower
+Γ ⊦ Prf p ≼ 0
+
+Γ ctx
+---------- (lvl-zero)
+Γ ⊦ 𝟘 ≼ 0
+
+Γ ctx
+---------- (lvl-one)
+Γ ⊦ 𝟙 ≼ 0
+
+Γ ctx
+---------- (lvl-nat)
+Γ ⊦ ℕ ≼ 0
+
+Γ ⊦ A ≼ ℓ      Γ ▷ A ⊦ B ≼ ℓ
+---------------------------- (lvl-pi)
+Γ ⊦ A → B ≼ ℓ
+
+Γ ⊦ A ≼ ℓ      Γ ▷ A ⊦ B ≼ ℓ
+---------------------------- (lvl-sigma)
+Γ ⊦ A × B ≼ ℓ
+
+Γ ⊦ A ≼ ℓ      Γ ⊦ B ≼ ℓ
+------------------------ (lvl-sum)
+Γ ⊦ A ⊎ B ≼ ℓ
+
+Γ ⊦ A ≼ ℓ      Γ ▷ A ▷ A[↑] ⊦ R : Ω
+----------------------------------- (lvl-quot) // the relation slot is Ω: a quotient
+Γ ⊦ A / R ≼ ℓ                                  //   is bounded as its carrier is
+
+Γ ⊦ Rec l̄ Δ type      Γ ⊦ Δ ≼ ℓ
+-------------------------------- (lvl-rec)
+Γ ⊦ Rec l̄ Δ ≼ ℓ
+
+Γ ⊦ 𝒮.𝕤 ē type      Γ ⊦ 𝒮 ≼ ℓ
+------------------------------ (lvl-qiit)
+Γ ⊦ 𝒮.𝕤 ē ≼ ℓ
+
+Γ ⊦ 𝔽 ≼ ℓ
+------------ (lvl-nu)
+Γ ⊦ ν 𝔽 ≼ ℓ
+
+## Telescopes
+
+Γ ctx
+---------- (lvl-tel-empty)
+Γ ⊦ ε ≼ ℓ
+
+Γ ⊦ A ≼ ℓ      Γ ▷ A ⊦ Δ ≼ ℓ
+---------------------------- (lvl-tel-ext)
+Γ ⊦ A ◁ Δ ≼ ℓ
+
+## Signatures
+
+// A signature is bounded when its qiit-types are, and a qiit-type when
+// its external domains are: lvl-qty-pi-ext is the one clause that
+// meets a Nova type (Levels, in the QIIT section).
+
+Γ ctx
+---------- (lvl-qctx-empty)
+Γ ⊦ ε ≼ ℓ
+
+Γ ⊦ Φ ≼ ℓ      Γ ; Φ ⊦ 𝔄 ≼ ℓ
+---------------------------- (lvl-qctx-ext)
+Γ ⊦ Φ ▷ 𝔄 ≼ ℓ
+
+Γ ⊦ Φ qctx
+-------------- (lvl-qty-univ)
+Γ ; Φ ⊦ U ≼ ℓ
+
+Γ ; Φ ⊦ 𝕥 : U
+----------------- (lvl-qty-el)
+Γ ; Φ ⊦ El 𝕥 ≼ ℓ
+
+Γ ⊦ A ≼ ℓ      Γ ▷ A ; Φ[↑] ⊦ 𝔄 ≼ ℓ
+----------------------------------- (lvl-qty-pi-ext)
+Γ ; Φ ⊦ A ⇛ 𝔄 ≼ ℓ
+
+Γ ; Φ ▷ El 𝕥 ⊦ 𝔄 ≼ ℓ
+---------------------- (lvl-qty-pi-ind)
+Γ ; Φ ⊦ El 𝕥 ⇛ 𝔄 ≼ ℓ
+
+## Polynomials
+
+Γ ctx
+---------- (lvl-poly-hole)
+Γ ⊦ 𝕏 ≼ ℓ
+
+Γ ⊦ a ≼ ℓ
+------------ (lvl-poly-const)
+Γ ⊦ K a ≼ ℓ
+
+Γ ⊦ 𝔽 ≼ ℓ      Γ ⊦ 𝔾 ≼ ℓ
+------------------------ (lvl-poly-prod)
+Γ ⊦ 𝔽 × 𝔾 ≼ ℓ
+
+Γ ⊦ 𝔽 ≼ ℓ      Γ ⊦ 𝔾 ≼ ℓ
+------------------------ (lvl-poly-sum)
+Γ ⊦ 𝔽 ⊎ 𝔾 ≼ ℓ
+
+Γ ⊦ a ≼ ℓ      Γ ▷ a ⊦ 𝔽 ≼ ℓ
+---------------------------- (lvl-poly-sigma)
+Γ ⊦ a × 𝔽 ≼ ℓ
+
+Γ ⊦ a ≼ ℓ      Γ ▷ a ⊦ 𝔽 ≼ ℓ
+---------------------------- (lvl-poly-pi)
+Γ ⊦ a → 𝔽 ≼ ℓ
+
+## Defined notions
+
+// The bound of a DEFINED notion follows from the clauses, by the
+// recursion that defines it. Substitution moves no bound — every clause
+// above commutes with it — and likewise for Δ[σ], 𝒮[σ], 𝔄[σ], 𝔄[ς] and
+// 𝔽[σ]. A reading at ℓ: ⟦Φ⟧, ⟦𝔄⟧ and ⟦𝔄⟧ᵉ are bounded by ℓ + 1 (a sort
+// entry is 𝕌ℓ-valued) and ⟦𝔄⟧ᵗ by ℓ, where ℓ bounds what is read.
+
+Γ ⊦ A ≼ ℓ      σ : Θ ⇒ Γ
+------------------------ (lvl-sub) // LEMMA, by induction on the clauses
+Θ ⊦ A[σ] ≼ ℓ
+
+Γ ⊦ Δ ≼ ℓ      Γ · Δ ⊦ B ≼ ℓ
+---------------------------- (lvl-tel-pi) // LEMMA, by induction on Δ: lvl-pi
+Γ ⊦ Δ → B ≼ ℓ
+
+Γ ⊦ 𝔽 ≼ ℓ      Γ ⊦ c ≼ ℓ
+------------------------ (lvl-poly-refl) // LEMMA, by induction on 𝔽
+Γ ⊦ ⌊𝔽⌋(c) ≼ ℓ
