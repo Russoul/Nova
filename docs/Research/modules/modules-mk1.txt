@@ -35,12 +35,12 @@ I ::= T
 Π Γ ⊦ x I item
 
 Π path
------------   // a signature's entries are over the context of the innermost frame
-Π ⊦ Σ sig     //   of Π, implicitly: every Γ in Π Γ ⊦ … is relative to that frame
+-----------   // a signature's entries carry their own FULL contexts: an entry of
+Π ⊦ Σ sig     //   a module body begins with the module's parameters, written out
 
 Π ⊦ Γ ctx
------------
-Π Γ ⊦ ρ ∷ I
+-------------
+Π Γ ⊦ ρ ∷ x I
 
 // ===================================
 // =========== Derivations ===========
@@ -173,15 +173,25 @@ x ∉ Π₀      x ∉ Π₁
 Π ⊦ σ : Δ ⇒ Γ
 ------------------------------ (look-inst)
 Π Δ ⊦ ρ[σ] ∷ I[σ]
+          T[σ] ≜ T[σ]                                 // the type-level operation
+          (t : T)[σ] ≜ (t[σ] : T[σ])
+          (module Σ)[σ] ≜ module Σ[σ]                 // for the module's own Γ and
+             ((Γ Δ ⊦ y I) Σ)[σ] ≜ (Δ′ Δ[σ↑] ⊦ y I[σ↑]) Σ[σ]   //   σ : Δ′ ⇒ Γ: the parameter
+             ε[σ] ≜ ε                                          //   prefix of every entry is
+                                                               //   replaced; σ↑ lifts σ past Δ
 
-Π Γ ⊦ ρ ∷ module Σ
+// a named projection out of a module: the entry of y, its full context
+// (which begins with the parameters, instantiated along with the module
+// by look-inst) with the earlier names replaced by their projections
+Π Γ ⊦ ρ ∷ x (module Σ)
+// note: Π (Γ ⊦ x module) ⊦ Σ sig
 Σ = (Δ₁ ⊦ x₁ I₁) … (Δₖ ⊦ xₖ Iₖ) (Δ ⊦ y I) Σ′
 ----------------------------------------------- (look-proj)
-Π (Γ Δ⟨ρ.x̄/x̄⟩) ⊦ ρ.y ∷ I⟨ρ.x̄/x̄⟩
+Π (Γ ⊦ x module) Δ⟨ρ.x̄/x̄⟩ ⊦ ρ.y ∷ y I⟨ρ.x̄/x̄⟩
 
 // inside a module body a sibling already checked is reached directly, as
-// itself: there is no self instance, and nothing needs the frame's name
-// but the entry it becomes on closing
+// itself: there is no self instance; the frame's name serves only as the
+// projection onto the parameters (above)
 
 // [σ] on a lookup is the substitution OPERATION frozen into syntax: a
 // lookup has no structure for the operation to proceed into, so its
