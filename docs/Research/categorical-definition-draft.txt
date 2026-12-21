@@ -1,0 +1,359 @@
+A obj      // Objects in the generated "total space category"
+
+A obj
+B obj
+---------  // Morphisms in the generated "total space category"
+m : A → B
+
+
+Γ obj
+--------- // Objects in the generated "slice over category"
+Γ ⊦ A obj
+
+Γ obj
+Γ ⊦ A obj
+Γ ⊦ B obj
+------------- // morphisms in the generated "slice over category"
+Γ ⊦ m : A → B
+
+
+X obj
+----------
+id : X → X
+
+
+g : Y → Z    f : X → Y
+----------------------
+g ∘ f : X → Z
+
+
+f : X → Y
+-------------------
+f ∘ id = f : X → Y
+
+
+f : X → Y
+------------------
+id ∘ f = f : X → Y
+
+
+σ : Γ → Δ
+Δ ⊦ A obj
+---------------
+Γ ⊦ A[σ] obj
+
+
+Γ ⊦ id : A → A
+
+
+Γ ⊦ f : A → B
+Γ ⊦ g : B → C
+-----------------
+Γ ⊦ g ∘ f : A → C
+
+
+Γ ⊦ f : A → B
+----------------------
+Γ ⊦ id ∘ f = f : A → B
+
+
+Γ ⊦ f : A → B
+----------------------
+Γ ⊦ id ∘ f = f : A → B
+
+
+Γ ⊦ A obj
+-----------------
+Γ ⊦ A[id] = A obj
+
+
+Ξ ⊦ A obj
+τ : Δ → Ξ
+σ : Γ → Δ
+--------------------------
+Γ ⊦ A[τ ∘ σ] = A[τ][σ] obj
+
+
+Δ ⊦ A obj
+σ : Γ → Δ
+----------------------------
+Γ ⊦ id[σ] = id : A[σ] → A[σ]
+
+
+Δ ⊦ A obj
+Δ ⊦ B obj
+Δ ⊦ C obj
+σ : Γ → Δ
+Δ ⊦ f : A → B
+Δ ⊦ g : B → C
+------------------------------------------
+Γ ⊦ (g ∘ f)[σ] = g[σ] ∘ f[σ] : A[σ] → C[σ]
+
+
+σ : Γ → Δ
+Δ ⊦ f : A → B
+----------------------
+Γ ⊦ f[σ] : A[σ] → B[σ]
+
+
+Γ ⊦ f : A → B
+---------------------
+Γ ⊦ f[id] = f : A → B
+
+
+τ : Δ → Ξ
+σ : Γ → Δ
+Ξ ⊦ f : A → B
+------------------------------------------
+Γ ⊦ f[τ ∘ σ] = f[τ][σ] : A[τ][σ] → B[τ][σ]
+
+//
+// Terminal object
+//
+
+𝟙 obj
+
+X obj
+---------
+! : X → 𝟙
+
+X obj
+m : X → 𝟙
+-------------
+m = ! : X → 𝟙
+
+//
+// Initial object
+//
+
+𝟘 obj
+
+X obj
+---------
+¡ : 𝟘 → X
+
+X obj
+m : 𝟘 → X
+-------------
+m = ¡ : 𝟘 → X
+
+//
+// Natural Numbers object
+//
+
+ℕ obj
+
+ℕ-alg = ⟨Z, S⟩ : 𝟙 + ℕ → ℕ
+
+X obj
+s : 𝟙 + X → X
+---------------
+ℕ-rec s : ℕ → X
+ℕ-rec s ∘ ℕ-alg = s ∘ (𝟙 + ℕ-rec s)
+
+X obj
+s : 𝟙 + X → X
+f : ℕ → X
+f ∘ ℕ-alg = s ∘ (𝟙 + f)
+-------------------
+f = ℕ-rec s : ℕ → X
+
+
+//
+// Product object
+//
+
+A obj
+B obj
+---------
+A × B obj
+
+
+π₁ : A × B → A
+π₂ : A × B → B
+
+
+X obj
+a : X → A
+b : X → B
+------------------
+(a, b) : X → A × B
+π₁ ∘ (a, b) = a : X → A
+π₂ ∘ (a, b) = b : X → B
+
+
+X obj
+a : X → A
+b : X → B
+f : X → A × B
+π₁ ∘ f = a : X → A
+π₂ ∘ f = b : X → B
+----------------------
+f = (a, b) : X → A × B
+
+//
+// Co-product object
+//
+
+A obj
+B obj
+---------
+A + B obj
+
+
+in₁ : A → A + B
+in₂ : B → A + B
+
+X obj
+f : A → X
+g : B → X
+-------------------
+⟨f, g⟩ : A + B → X
+⟨f, g⟩ ∘ in₁ = f : A → X
+⟨f, g⟩ ∘ in₂ = g : B → X
+
+
+X obj
+f : A → X
+g : B → X
+α : A + B → X
+α ∘ in₁ = f : A → X
+α ∘ in₂ = g : B → X
+----------------------
+α = ⟨f, g⟩ : A + B → X
+
+
+//
+// Exponential object
+//
+
+A obj
+B obj
+-----------
+A ⇒ B obj
+
+ev : (A ⇒ B) × A → B
+
+f : Γ × A → B
+-----------------
+λ f : Γ → (A ⇒ B)
+ev ∘ (λ f × id) = f
+
+f : Γ × A → B
+g : Γ → (A ⇒ B)
+ev ∘ (g × id) = f
+---------------------
+g = λ f : Γ → (A ⇒ B)
+
+
+//
+// Terminal slice object
+//
+
+B obj
+---------
+B ⊦ 𝟙 obj
+
+B obj
+B ⊦ X obj
+-------------
+B ⊦ ! : X → 𝟙
+
+B obj
+B ⊦ X obj
+B ⊦ m : X → 𝟙
+-----------------
+B ⊦ m = ! : X → 𝟙
+
+B obj
+σ : A → B
+-------------
+A ⊦ 𝟙[σ] = 𝟙 obj
+
+B obj
+B ⊦ X obj
+σ : A → B
+-----------------------
+A ⊦ ![σ] = ! : X[σ] → 𝟙
+
+//
+// Coproduct slice object
+//
+
+B ⊦ X obj
+B ⊦ Y obj
+-------------
+B ⊦ X + Y obj
+
+
+Δ ⊦ X obj
+Δ ⊦ Y obj
+σ : Γ → Δ
+--------------------------------
+Γ ⊦ (X + Y)[σ] = X[σ] + Y[σ] obj
+
+
+Γ ⊦ in₁ : X → X + Y
+Γ ⊦ in₂ : Y → X + Y
+
+
+σ : Γ → Δ
+Δ ⊦ in₁ : X → X + Y
+-------------------------------------
+Γ ⊦ in₁[σ] = in₁ : X[σ] → X[σ] + Y[σ]
+
+
+σ : Γ → Δ
+Δ ⊦ in₁ : X → X + Y
+-------------------------------------
+Γ ⊦ in₂[σ] = in₂ : Y[σ] → X[σ] + Y[σ]
+
+
+Γ ⊦ X obj
+Γ ⊦ f : A → X
+Γ ⊦ g : B → X
+-------------------
+Γ ⊦ ⟨f, g⟩ : A + B → X
+Γ ⊦ ⟨f, g⟩ ∘ in₁ = f : A → X
+Γ ⊦ ⟨f, g⟩ ∘ in₂ = g : B → X
+
+Γ ⊦ X obj
+Γ ⊦ f : A → X
+Γ ⊦ g : B → X
+σ : Δ → Γ
+-------------------------------------------------
+Δ ⊦ ⟨f, g⟩[σ] = ⟨f[σ], g[σ]⟩ : A[σ] + B[σ] → X[σ]
+
+
+Γ ⊦ X obj
+Γ ⊦ f : A → X
+Γ ⊦ g : B → X
+Γ ⊦ α : A + B → X
+Γ ⊦ α ∘ in₁ = f : A → X
+Γ ⊦ α ∘ in₂ = g : B → X
+----------------------
+Γ ⊦ α = ⟨f, g⟩ : A + B → X
+
+
+//
+// Fin slice object
+//
+
+ℕ ⊦ Fin obj
+
+
+ℕ ⊦ Fin-alg = ⟨FZ, FS⟩ : 𝟙 + Fin → Fin[S]
+
+
+ℕ ⊦ X obj
+ℕ ⊦ fa : 𝟙 + X → X[S]
+------------------------
+ℕ ⊦ Fin-rec fa : Fin → X
+ℕ ⊦ (Fin-rec fa)[S] ∘ Fin-alg = fa ∘ (𝟙 + Fin-rec fa) : 𝟙 + Fin → X[S]
+
+ℕ ⊦ X obj
+ℕ ⊦ fa : 𝟙 + X → X[S]
+ℕ ⊦ f : Fin → X
+ℕ ⊦ f[S] ∘ Fin-alg = fa ∘ (𝟙 + f) : 𝟙 + Fin → X[S]
+-------------------------------------------------
+ℕ ⊦ f = Fin-rec fa : Fin → X
