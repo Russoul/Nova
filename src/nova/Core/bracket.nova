@@ -44,7 +44,7 @@ brIsProp u v = quot-elim (y. quot-elim (x. ⋆) u) v
 -- with no hypothesis at all: the coherence brElim asks for is free
 -- whenever the function already factors through the bracket.
 brOutConst : {a b : 𝕌} (g : Br a → b) (x y : a) → g (br x) ≡ g (br y)
-brOutConst = λa b g x y. cong (λw. b) g (brIsProp (br x) (br y))
+brOutConst = λa b g x y. brIsProp (br x) (br y)
 
 -- η / uniqueness: brElim is the ONLY map agreeing with g on classes.
 brEta : {a b : 𝕌} (g : Br a → b) (t : Br a) → brElim (λx. g (br x)) (brOutConst g) t ≡ g t
@@ -141,7 +141,7 @@ fibCanon =
             pairext {ℕ} {λm. Id _ m n} {_} {n, refl ℕ n} h (idCanon (u .π₂) h)
 
 fibIsProp : (n : ℕ) (u v : Fib n) → u ≡ v using (Fib.unfold, Core.id.Id.unfold, Core.id.Id.eq)
-fibIsProp = λn u v. trans _ _ _ (fibCanon u) (sym _ _ (fibCanon v))
+fibIsProp = λn u v. ⋆ by fibCanon u, sym _ _ (fibCanon v)
 
 fibWitness : (n : ℕ) (t : Br (Fib n)) → ℕ using (Fib.unfold)
 fibWitness = λn t. brDescr (fibIsProp n) t .π₁

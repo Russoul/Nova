@@ -35,8 +35,8 @@ classEqOfClosure =
     λx y. class x ≡ class y ∈ A / (u v. r u v)
     λx y h. classEqOfRel r _ _ h
     λx. ⋆
-    λx y z h1 h2. trans _ _ _ h1 h2
-    λx y h. sym _ _ h
+    λx y z h1 h2. ⋆ by h1, h2
+    λx y h. ⋆ by h
 
 -- r⁺ a ⋅ respects r, so it factors through the class map. The
 -- well-definedness goal is an Ω-EQUATION between two closure
@@ -122,7 +122,7 @@ sgMid : class (S Z) ≡ class 2 ∈ SG using (Core.quotEffective.SG.unfold)
 sgMid = ⋆
 
 sgHop2 : class Z ≡ class 2 ∈ SG using (Core.quotEffective.SG.unfold)
-sgHop2 = trans _ _ _ sgHop1 sgMid
+sgHop2 = ⋆ by sgHop1, sgMid
 
 sgBack : class (S Z) ≡ class Z ∈ SG using (Core.quotEffective.SG.unfold)
 sgBack = sgHop1
