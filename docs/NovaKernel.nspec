@@ -568,7 +568,8 @@ a₁ ≡β a₁'
 // el-quot-eta) gets NO leaf: it is proved by elimination into the
 // equality type and reflected, as the corpus does.
 
-// No injectivity selectors, for now (ty-rec-inj included).
+// No injectivity selectors: the foundation has no injectivity rules
+// (Injectivity, under Types).
 
 # Polynomials and ν
 
@@ -828,7 +829,7 @@ a₁ ≡β a₁'
 // the one exception): the corpus proves it by elimination into the
 // equality type and reflection. No constructor injectivity: equation
 // entries make constructors non-injective in general (quotients); no
-// index selector either, for now.
+// index selector either: the foundation has no type injectivity rules.
 
 ## The fragment
 
