@@ -1,0 +1,420 @@
+# NovaFoundation as an extensional PER semantics: a fragment
+
+// NovaPER with ONE change: a type is its element PER. NovaPER relates
+// two closed types when they are built alike (Allen: tagged PERs). Here
+// A type ℓ ⟨φ⟩ is unary, and two types are equal exactly when their
+// PERs are interderivable (φ = φ′), whatever their shape. Gained: type
+// equality is an equivalence with no induction; the propositions need
+// no case split on their truth and no clause for propositional
+// extensionality; the equation is level-free, as in the foundation.
+// Lost: ty-pi-inj and ty-coe are REFUTED (Refutations) — with NovaPER,
+// each is independent of the rest of the fragment. Fragment, meta-theory,
+// departure (PREDICATIVE PROPS) and obstruction (Ω) are NovaPER's, and
+// so are Levels, Substitution and Conversion, verbatim.
+
+# Syntax
+
+// Added to the foundation's grammar. φ is a relation on closed terms, ψ̄ a
+// family of them (meta abstraction), β the generated PERs, κ the atoms,
+// 𝒞 a one-hole context, 𝒫 a meta formula.
+φ, ψ, χ ::= ∅ | β | 𝕌̂ᵢ | Ω̂ | Π̂ φ ψ̄ | ψ̄(t, t) | ⊤̂ ∣ 𝒫 | (φ)
+ψ̄, χ̄ ::= λ t t. φ
+β ::= ⊤̂ | 𝟙̂ | ℕ̂
+κ ::= 𝕌ᵢ | Ω | 𝟙 | () | ℕ | Z | ⋆
+𝒞 ::= [] | S 𝒞 | λ 𝒞 | 𝒞 t | t 𝒞 | ℕ-elim 𝒞 t t | ℕ-elim t 𝒞 t | ℕ-elim t t 𝒞 | 𝒞 → t | t → 𝒞 | 𝒞 ≡ t ∈ t | t ≡ 𝒞 ∈ t | t ≡ t ∈ 𝒞 | ∥𝒞∥
+𝒫 ::= φ(t, t) | inh φ | ⊥ | ¬ 𝒫 | 𝒫 ∧ 𝒫 | 𝒫 ⟹ 𝒫 | 𝒫 ↔ 𝒫 | ∀ t t. 𝒫 | ∀ t. 𝒫 | ∀ σ σ. 𝒫 | ∀ σ. 𝒫 | ∃ φ. 𝒫 | ∃ t. 𝒫 | (𝒫)
+    | t type ℓ ⟨φ⟩ | t ≐ t type ℓ ⟨φ⟩ | t prop ℓ ⟨φ⟩ | t ≈ t | t ≐ t ∈ t | σ ≐ σ ∈ Γ | Γ ≐ Γ ctx | Γ ctx
+    | Γ ⊨ t ≐ t type | Γ ⊨ t ≐ t : t | Γ ⊨ σ ≐ σ : Γ | Γ ⊨ t type ℓ | Γ ⊨ t : t | Γ ⊨ σ : Γ | Γ ⊨ t prop ℓ
+    | ℓ ≼ ℓ | ℓ finite | i ≤ i | t = t | σ = σ | ℓ = ℓ | φ = φ
+t |= 𝒞{t} | κ
+J |= 𝒫 | 𝒫 ⇔ 𝒫
+
+# Definitions
+
+## Levels
+
+// ℓ ::= i | ω; on numerals + and ⊔ are the meta's. Recursion on ℓ:
+ω + ℓ = ω      ℓ + ω = ω      ω ⊔ ℓ = ω      ℓ ⊔ ω = ω
+ℓ ≼ ℓ′ ⇔ ℓ ⊔ ℓ′ = ℓ′
+ℓ finite ⇔ ¬ (ℓ = ω)
+
+## Substitution
+
+// Recursion on t: for the renamings first (every entry a variable), then
+// for every σ. id = ↑⁰ and ↑ = ↑¹.
+☐ₙ[↑ⁱ] = ☐ₙ₊ᵢ
+☐₀[σ, t] = t
+☐ₙ₊₁[σ, t] = ☐ₙ[σ]
+κ[σ] = κ
+(S t)[σ] = S t[σ]
+(f e)[σ] = f[σ] e[σ]
+(λ f)[σ] = λ f[σ ∘ ↑, ☐₀]
+(A → B)[σ] = A[σ] → B[σ ∘ ↑, ☐₀]
+(ℕ-elim z s t)[σ] = ℕ-elim z[σ] s[(σ ∘ ↑) ∘ ↑, ☐₁, ☐₀] t[σ]
+(a ≡ a′ ∈ A)[σ] = a[σ] ≡ a′[σ] ∈ A[σ]
+∥A∥[σ] = ∥A[σ]∥
+· ∘ τ = ·
+↑⁰ ∘ τ = τ
+↑ⁱ⁺¹ ∘ (τ, t) = ↑ⁱ ∘ τ
+↑ⁱ⁺¹ ∘ ↑ⁿ = ↑ⁱ⁺ⁿ⁺¹
+(σ, t) ∘ τ = σ ∘ τ, t[τ]
+(Γ ▷ A)‖₀ = A[↑]
+(Γ ▷ A)‖ₙ₊₁ = Γ‖ₙ[↑]
+
+## Conversion
+
+// The least congruence containing the β-clauses. Unoriented.
+
+------------------------- (conv-beta-pi)
+(λ f) e ≈ f[id, e]
+
+------------------------- (conv-beta-z)
+ℕ-elim z s Z ≈ z
+
+---------------------------------------------- (conv-beta-s)
+ℕ-elim z s (S t) ≈ s[id, t, ℕ-elim z s t]
+
+------- (conv-refl)
+t ≈ t
+
+t ≈ t′
+------- (conv-sym)
+t′ ≈ t
+
+t ≈ t′      t′ ≈ t″
+------------------- (conv-trans)
+t ≈ t″
+
+t ≈ t′
+--------------- (conv-cong)
+𝒞{t} ≈ 𝒞{t′}
+
+## PERs
+
+// ⊤̂, 𝟙̂, ℕ̂ are generated: the least relations closed under their
+// constructor clauses and per-sym, per-trans, per-conv. The others are
+// defined (⇔). ⊤̂ ∣ 𝒫 is ⊤̂ where 𝒫 holds and empty where it does not,
+// without deciding which.
+
+---------- (per-star)
+⊤̂(⋆, ⋆)
+
+----------- (per-unit)
+𝟙̂((), ())
+
+---------- (per-zero)
+ℕ̂(Z, Z)
+
+ℕ̂(a, a′)
+--------------- (per-suc)
+ℕ̂(S a, S a′)
+
+β(a, a′)
+---------- (per-sym)
+β(a′, a)
+
+β(a, a′)      β(a′, a″)
+------------------------ (per-trans)
+β(a, a″)
+
+β(a, a′)      a′ ≈ a″
+---------------------- (per-conv)
+β(a, a″)
+
+∅(a, a′) ⇔ ⊥
+(⊤̂ ∣ 𝒫)(a, a′) ⇔ ⊤̂(a, a′) ∧ 𝒫
+(Π̂ φ ψ̄)(f, f′) ⇔ ∀ a a′. φ(a, a′) ⟹ ψ̄(a, a′)(f a, f′ a′)
+𝕌̂ᵢ(A, A′) ⇔ ∃ φ. A ≐ A′ type i ⟨φ⟩
+inh φ ⇔ ∃ a. φ(a, a)
+φ = φ′ ⇔ ∀ a a′. φ(a, a′) ↔ φ′(a, a′)
+
+## The type system
+
+// A type ℓ ⟨φ⟩: closed A is a type of level ℓ with the element PER φ.
+// One least fixpoint for all ℓ at once (LEM 6). ty-ext lets φ matter
+// only up to interderivability: it is the whole of type equality. The
+// level of a proposition is that of its components, not 0: PREDICATIVE
+// PROPS (see Ω).
+
+-------------- (ty-one)
+𝟙 type ℓ ⟨𝟙̂⟩
+
+-------------- (ty-nat)
+ℕ type ℓ ⟨ℕ̂⟩
+
+i + 1 ≼ ℓ
+------------------ (ty-univ)
+𝕌ᵢ type ℓ ⟨𝕌̂ᵢ⟩
+
+A type ℓ ⟨φ⟩
+∀ a a′. φ(a, a′) ⟹ B[id, a] ≐ B[id, a′] type ℓ ⟨ψ̄(a, a′)⟩
+------------------------------------------------------------ (ty-pi)
+A → B type ℓ ⟨Π̂ φ ψ̄⟩
+
+A type ℓ ⟨φ⟩      φ(a, a)      φ(a′, a′)
+----------------------------------------- (ty-eq)
+(a ≡ a′ ∈ A) type ℓ ⟨⊤̂ ∣ φ(a, a′)⟩
+
+A type ℓ ⟨φ⟩
+------------------------- (ty-squash)
+∥A∥ type ℓ ⟨⊤̂ ∣ inh φ⟩
+
+A type ℓ ⟨φ⟩      φ = φ′
+------------------------- (ty-ext)
+A type ℓ ⟨φ′⟩
+
+A type ℓ ⟨φ⟩      A ≈ A′
+------------------------- (ty-conv)
+A′ type ℓ ⟨φ⟩
+
+A ≐ A′ type ℓ ⟨φ⟩ ⇔ A type ℓ ⟨φ⟩ ∧ A′ type ℓ ⟨φ⟩
+p prop ℓ ⟨φ⟩ ⇔ p type ℓ ⟨φ⟩ ∧ φ = (⊤̂ ∣ inh φ)
+
+## Elements, environments, contexts
+
+a ≐ a′ ∈ A ⇔ ∃ φ. A type ω ⟨φ⟩ ∧ φ(a, a′)
+
+------------ (env-empty)
+· ≐ · ∈ ε
+
+ρ ≐ ρ′ ∈ Γ      A[ρ] ≐ A[ρ′] type ω ⟨φ⟩      φ(a, a′)
+------------------------------------------------------ (env-ext)
+ρ, a ≐ ρ′, a′ ∈ Γ ▷ A
+
+------------- (ctx-empty)
+ε ≐ ε ctx
+
+Γ ≐ Γ′ ctx      Γ ⊨ A ≐ A′ type
+--------------------------------- (ctx-ext)
+Γ ▷ A ≐ Γ′ ▷ A′ ctx
+
+## The open judgements
+
+// The equation carries no level: it compares the PERs, which the level
+// does not change (LEM 3).
+
+Γ ⊨ A type ℓ ⇔ Γ ≐ Γ ctx ∧ ∀ ρ ρ′. ρ ≐ ρ′ ∈ Γ ⟹ ∃ φ. A[ρ] ≐ A[ρ′] type ℓ ⟨φ⟩
+Γ ⊨ A ≐ A′ type ⇔ Γ ≐ Γ ctx ∧ ∀ ρ ρ′. ρ ≐ ρ′ ∈ Γ ⟹ ∃ φ. A[ρ] ≐ A′[ρ′] type ω ⟨φ⟩
+Γ ⊨ a ≐ a′ : A ⇔ Γ ⊨ A type ω ∧ ∀ ρ ρ′. ρ ≐ ρ′ ∈ Γ ⟹ ∃ φ. A[ρ] ≐ A[ρ′] type ω ⟨φ⟩ ∧ φ(a[ρ], a′[ρ′])
+Γ ⊨ σ ≐ σ′ : Θ ⇔ Γ ≐ Γ ctx ∧ Θ ≐ Θ ctx ∧ ∀ ρ ρ′. ρ ≐ ρ′ ∈ Γ ⟹ σ ∘ ρ ≐ σ′ ∘ ρ′ ∈ Θ
+Γ ⊨ p prop ℓ ⇔ Γ ⊨ p type ℓ ∧ ∀ ρ. ρ ≐ ρ ∈ Γ ⟹ ∃ φ. p[ρ] prop ℓ ⟨φ⟩
+Γ ⊨ a : A ⇔ Γ ⊨ a ≐ a : A
+Γ ⊨ σ : Θ ⇔ Γ ⊨ σ ≐ σ : Θ
+Γ ctx ⇔ Γ ≐ Γ ctx
+
+# Theorems
+
+// Each rule of NovaFoundation's fragment holds with ⊦ read as ⊨, except
+// the two of Refutations. The representatives, by the kind of structure
+// the foundation postulates; the trailing comment names what carries
+// the proof.
+
+## Equivalence
+
+Γ ⊨ a₀ ≐ a₁ : A
+----------------- (el-sym) // THM: LEM 3 (φ a PER)
+Γ ⊨ a₁ ≐ a₀ : A
+
+Γ ⊨ a₀ ≐ a₁ : A      Γ ⊨ a₁ ≐ a₂ : A
+-------------------------------------- (el-trans) // THM: LEM 3
+Γ ⊨ a₀ ≐ a₂ : A
+
+Γ ⊨ A₀ ≐ A₁ type
+------------------ (ty-sym) // THM: the definition is symmetric; LEM 3 for the environments
+Γ ⊨ A₁ ≐ A₀ type
+
+Γ ⊨ A₀ ≐ A₁ type      Γ ⊨ A₁ ≐ A₂ type
+--------------------------------------- (ty-trans) // THM: LEM 3 (one φ up to =), ty-ext
+Γ ⊨ A₀ ≐ A₂ type
+
+## Coercion
+
+Γ ⊨ A₀ ≐ A₁ type      Γ ⊨ a : A₀
+--------------------------------- (el-ty-coe) // THM: LEM 3 (one φ up to =)
+Γ ⊨ a : A₁
+
+Γ₀ ≐ Γ₁ ctx      Γ₀ ⊨ a : A
+---------------------------- (el-coe-ctx) // THM: LEM 7 (same environments)
+Γ₁ ⊨ a : A
+
+## Universes
+
+// univ-eq-i, the lowering of an equation to a level both sides have, is
+// extensionality itself. ty-coe, the transport of a level along an
+// equation, is refuted (Refutations).
+
+Γ ⊨ A type i
+-------------- (univ-i) // THM: 𝕌̂ᵢ, by definition
+Γ ⊨ A : 𝕌ᵢ
+
+Γ ⊨ A : 𝕌ᵢ
+-------------- (univ-e) // THM: 𝕌̂ᵢ, by definition
+Γ ⊨ A type i
+
+Γ ⊨ A₀ ≐ A₁ type      Γ ⊨ A₀ type i      Γ ⊨ A₁ type i
+------------------------------------------------------- (univ-eq-i) // THM: LEM 3, ty-ext
+Γ ⊨ A₀ ≐ A₁ : 𝕌ᵢ
+
+Γ ⊨ A₀ ≐ A₁ : 𝕌ᵢ
+------------------ (univ-eq-e) // THM: 𝕌̂ᵢ, by definition, LEM 4
+Γ ⊨ A₀ ≐ A₁ type
+
+Γ ⊨ A type ℓ      ℓ ≼ ℓ′
+------------------------- (ty-lift) // THM: LEM 4
+Γ ⊨ A type ℓ′
+
+## Substitution
+
+Θ ⊨ t : A      Γ ⊨ σ : Θ
+-------------------------- (el-sub) // THM: LEM 1, t[σ][ρ] = t[σ ∘ ρ]
+Γ ⊨ t[σ] : A[σ]
+
+Γ ⊨ t : A
+---------------------- (el-sub-id) // THM: t[id] = t (LEM 1), el-refl
+Γ ⊨ t[id] ≐ t : A
+
+Γ ⊨ A type ω      Γ ⊨ σ : Θ      Γ ⊨ t : A[σ]
+----------------------------------------------- (var-sub-hit) // THM: ☐₀[σ, t] = t, el-refl
+Γ ⊨ ☐₀[σ, t] ≐ t : A[σ]
+
+Γ ⊨ σ₀ : Θ ▷ A      Γ ⊨ σ₁ : Θ ▷ A      Γ ⊨ ↑ ∘ σ₀ ≐ ↑ ∘ σ₁ : Θ      Γ ⊨ ☐₀[σ₀] ≐ ☐₀[σ₁] : A[↑ ∘ σ₁]
+------------------------------------------------------------------------------------------------------- (sub-cons-unique) // THM: env-ext, by definition
+Γ ⊨ σ₀ ≐ σ₁ : Θ ▷ A
+
+Γ ⊨ Γ‖ₙ type ω
+----------------- (el-var) // THM: induction on Γ, LEM 1
+Γ ⊨ ☐ₙ : Γ‖ₙ
+
+## Congruence
+
+Γ ⊨ A₀ ≐ A₁ type      Γ ▷ A₀ ⊨ B₀ ≐ B₁ type
+--------------------------------------------- (ty-pi-cong) // THM: Π̂ respects =, ty-ext
+Γ ⊨ A₀ → B₀ ≐ A₁ → B₁ type
+
+## The formers
+
+Γ ⊨ t₀ : 𝟙      Γ ⊨ t₁ : 𝟙
+--------------------------- (el-one-prop) // THM: 𝟙̂ relates the whole conv-class of ()
+Γ ⊨ t₀ ≐ t₁ : 𝟙
+
+Γ ▷ ℕ ⊨ A type ω      Γ ⊨ z : A[id, Z]      Γ ▷ ℕ ▷ A ⊨ s : A[↑ ∘ ↑, S ☐₁]      Γ ⊨ t : ℕ
+--------------------------------------------------------------------------------------------- (el-nat-e) // THM: induction on ℕ̂, conv-beta-z, conv-beta-s
+Γ ⊨ ℕ-elim z s t : A[id, t]
+
+Γ ▷ ℕ ⊨ A type ω      Γ ⊨ z : A[id, Z]      Γ ▷ ℕ ▷ A ⊨ s : A[↑ ∘ ↑, S ☐₁]      Γ ⊨ t : ℕ
+--------------------------------------------------------------------------------------------- (el-nat-beta-s) // THM: conv-beta-s, per-conv
+Γ ⊨ ℕ-elim z s (S t) ≐ s[id, t, ℕ-elim z s t] : A[id, S t]
+
+Γ ▷ A ⊨ f : B
+--------------------- (el-pi-i) // THM: Π̂, LEM 1
+Γ ⊨ λ f : A → B
+
+Γ ⊨ f : A → B      Γ ⊨ e : A
+------------------------------ (el-pi-e) // THM: Π̂, by definition
+Γ ⊨ f e : B[id, e]
+
+Γ ▷ A ⊨ f : B      Γ ⊨ e : A
+--------------------------------------- (el-pi-beta) // THM: conv-beta-pi, per-conv
+Γ ⊨ (λ f) e ≐ f[id, e] : B[id, e]
+
+Γ ⊨ g₀ : A → B      Γ ⊨ g₁ : A → B      Γ ▷ A ⊨ g₀[↑] ☐₀ ≐ g₁[↑] ☐₀ : B
+------------------------------------------------------------------------- (el-pi-eta) // THM: Π̂ is extensional, by definition
+Γ ⊨ g₀ ≐ g₁ : A → B
+
+## The equality proposition
+
+Γ ⊨ a₀ ≐ a₁ : A
+------------------------------ (el-eq-i) // THM: ty-eq, per-star
+Γ ⊨ ⋆ : (a₀ ≡ a₁ ∈ A)
+
+Γ ⊨ s : (a₀ ≡ a₁ ∈ A)
+---------------------- (el-reflect) // THM: the second conjunct of ⊤̂ ∣ φ(a₀, a₁)
+Γ ⊨ a₀ ≐ a₁ : A
+
+Γ ⊨ p prop ℓ      Γ ⊨ t₀ : p      Γ ⊨ t₁ : p
+--------------------------------------------- (el-prf-prop) // THM: ⊤̂ relates the whole conv-class of ⋆
+Γ ⊨ t₀ ≐ t₁ : p
+
+Γ ⊨ t : A
+--------------------- (el-squash-i) // THM: ty-squash, per-star
+Γ ⊨ ⋆ : ∥A∥
+
+Γ ⊨ s : ∥A∥      Γ ▷ A ⊨ b₀[↑] ≐ b₁[↑] : B[↑]
+---------------------------------------------- (el-squash-e-eq) // THM: the second conjunct, inh φ, gives the a to instantiate
+Γ ⊨ b₀ ≐ b₁ : B
+
+Γ ⊨ p prop ℓ      Γ ⊨ q prop ℓ      Γ ▷ p ⊨ s : q[↑]      Γ ▷ q ⊨ t : p[↑]
+--------------------------------------------------------------------------- (code-prop-eq) // THM: the proof PERs are interderivable, ty-ext; no clause of its own
+Γ ⊨ p ≐ q type
+
+// Also THM, by the same means: el-refl, ty-refl, el-eq-ty-coe, ty-coe-ctx,
+// el-eq-coe-ctx, ty-sub, ty-sub-id, ty-sub-comp, el-sub-comp,
+// ty-sub-atoms, el-sub-atoms, ty-sub-pi, el-sub-lam, el-sub-app, el-sub-s,
+// el-sub-nat-e, el-sub-eq, el-sub-squash, el-sub-star (all: LEM 1 makes
+// both sides the same term), var-sub-miss, var-sub-wk, var-sub-id,
+// var-sub-comp, sub-empty, sub-ext, sub-comp, sub-id, sub-wk, sub-eta,
+// sub-id-pre, sub-id-post, sub-assoc, sub-empty-unique, el-one-i,
+// el-nat-z, el-nat-s, el-nat-beta-z, el-nat-eta (induction on ℕ̂),
+// el-squash-e-prf, el-nat-e-cong, el-pi-i-cong, el-pi-e-cong, and every
+// other -cong (the binary definitions).
+
+# Refutations
+
+// (Z ≡ S Z ∈ ℕ) is a type of level 0 with the empty PER (LEM 2). A Π
+// into it from an inhabited domain is empty too, and all empty types
+// are one type.
+
+ε ⊨ ℕ → (Z ≡ S Z ∈ ℕ) ≐ 𝟙 → (Z ≡ S Z ∈ ℕ) type      ¬ (ε ⊨ ℕ ≐ 𝟙 type)      // ty-pi-inj REFUTED
+ε ⊨ (Z ≡ S Z ∈ ℕ) ≐ 𝕌₀ → (Z ≡ S Z ∈ ℕ) type      ε ⊨ (Z ≡ S Z ∈ ℕ) type 0      ¬ (ε ⊨ 𝕌₀ → (Z ≡ S Z ∈ ℕ) type 0)      // ty-coe REFUTED
+
+// ty-coe fails because the level is a property of the code (ty-univ
+// asks i + 1 ≼ ℓ of the code 𝕌ᵢ) while the equation forgets the code.
+// The clause that would restore it makes the level a property of the
+// PER:
+
+A type ω ⟨φ⟩      A′ type ℓ ⟨φ⟩
+-------------------------------- (ty-small) // OPEN
+A type ℓ ⟨φ⟩
+
+// With it LEM 6 fails as it does for Ω: τ at level 0 refers to τ at ω,
+// and τ at ω to 𝕌̂₀ as a value (the domain of a Π). It is a resizing
+// rule: in a classical meta prop-lift is an instance of it, every proof
+// PER being that of (Z ≡ Z ∈ ℕ) or of (Z ≡ S Z ∈ ℕ).
+
+# Lemmas
+
+// Numbered as in NovaPER. LEM 3 loses Allen's simultaneous induction
+// for symmetry and transitivity; LEM 5 (the level is a property of the
+// type) is what ty-coe needed and is false here.
+
+t[id] = t      t[σ][τ] = t[σ ∘ τ]      t[↑][σ, a] = t[σ]      // LEM 1: induction on t, renamings first
+A → B ≈ A′ → B′ ⟹ A ≈ A′ ∧ B ≈ B′      ¬ (𝟙 ≈ ℕ)      ¬ (𝟙 ≈ A → B)      ¬ (Z ≈ S t)      // LEM 2: ≈ is confluent (the β-clauses are orthogonal), so conv-classes have at most one canonical form
+A type ℓ ⟨φ⟩ ∧ A type ℓ′ ⟨φ′⟩ ⟹ φ = φ′      // LEM 3: induction on τ, LEM 2; τ is functional up to =, across levels; with it every φ is a PER and conv-closed
+A type ℓ ⟨φ⟩ ∧ ℓ ≼ ℓ′ ⟹ A type ℓ′ ⟨φ⟩      // LEM 4: induction on τ; every clause is monotone in ℓ
+Γ₀ ≐ Γ₁ ctx ⟹ ∀ ρ ρ′. ρ ≐ ρ′ ∈ Γ₀ ↔ ρ ≐ ρ′ ∈ Γ₁      // LEM 7: induction on Γ₀, LEM 3
+
+// LEM 6, well-foundedness: τ at level ℓ refers to τ at lower levels only
+// through 𝕌̂ᵢ with i + 1 ≼ ℓ (a value fixed before level ℓ), and to itself
+// positively (φ = φ′ does not mention τ); the fixpoint exists, by
+// induction on ℓ and then as a least fixpoint, with PREDICATIVE PROPS.
+
+# Ω
+
+// The two clauses NovaFoundation has and this fragment does not. Ω̂ is
+// the extensional universe of the propositions: equal proof PERs are
+// interderivable propositions.
+
+Ω̂(p, p′) ⇔ ∃ φ. p prop ω ⟨φ⟩ ∧ p′ prop ω ⟨φ⟩
+
+1 ≼ ℓ
+----------------- (ty-prop) // OPEN
+Ω type ℓ ⟨Ω̂⟩
+
+p prop ω ⟨φ⟩
+-------------- (prop-lift) // OPEN
+p type 0 ⟨φ⟩
+
+// The obstruction is NovaPER's, unchanged: Ω̂, and through prop-lift
+// 𝕌̂₀, depend on τ at every level, while τ at level 1 depends on them.
+// Extensional equality changes when two types are equal, not which
+// levels the definition of a level consults.

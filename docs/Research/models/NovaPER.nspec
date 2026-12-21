@@ -1,0 +1,409 @@
+# NovaFoundation as a PER semantics: a fragment
+
+// The fragment: levels, contexts, substitutions, 𝕌ᵢ, 𝟙, ℕ, Π, the equality
+// proposition, squash, ⋆ — one representative of each kind of rule that
+// NovaFoundation postulates. Here the judgements are DEFINED: the closed
+// forms as least relations on closed terms (the bars of Definitions), the
+// open forms by closing substitutions (the ⇔ lines). What NovaFoundation
+// postulates is then a theorem (THM, under the foundation's name) resting
+// on a meta lemma (LEM). Meta-theory: the terms are an initial algebra
+// (recursion defines [σ], ∘, +, ⊔); a set is a PER on closed terms;
+// relations are least fixpoints; equality of terms is identity; no
+// extensionality, no choice. One departure, PREDICATIVE PROPS, and the
+// obstruction it avoids, Ω, close the file.
+
+# Syntax
+
+// Added to the foundation's grammar. φ is a relation on closed terms, ψ̄ a
+// family of them (meta abstraction), β the generated PERs, κ the atoms,
+// 𝒞 a one-hole context, 𝒫 a meta formula.
+φ, ψ, χ ::= ∅ | β | 𝕌̂ᵢ | Ω̂ | Π̂ φ ψ̄ | ψ̄(t, t) | (φ)
+ψ̄, χ̄ ::= λ t t. φ
+β ::= ⊤̂ | 𝟙̂ | ℕ̂
+κ ::= 𝕌ᵢ | Ω | 𝟙 | () | ℕ | Z | ⋆
+𝒞 ::= [] | S 𝒞 | λ 𝒞 | 𝒞 t | t 𝒞 | ℕ-elim 𝒞 t t | ℕ-elim t 𝒞 t | ℕ-elim t t 𝒞 | 𝒞 → t | t → 𝒞 | 𝒞 ≡ t ∈ t | t ≡ 𝒞 ∈ t | t ≡ t ∈ 𝒞 | ∥𝒞∥
+𝒫 ::= φ(t, t) | inh φ | ⊥ | ¬ 𝒫 | 𝒫 ∧ 𝒫 | 𝒫 ⟹ 𝒫 | 𝒫 ↔ 𝒫 | ∀ t t. 𝒫 | ∀ t. 𝒫 | ∀ σ σ. 𝒫 | ∀ σ. 𝒫 | ∃ φ. 𝒫 | ∃ t. 𝒫 | (𝒫)
+    | t ≐ t type ℓ ⟨φ⟩ | t prop ℓ ⟨φ⟩ | t ≈ t | t ≐ t ∈ t | σ ≐ σ ∈ Γ | Γ ≐ Γ ctx | Γ ctx
+    | Γ ⊨ t ≐ t type ℓ | Γ ⊨ t ≐ t : t | Γ ⊨ σ ≐ σ : Γ | Γ ⊨ t type ℓ | Γ ⊨ t : t | Γ ⊨ σ : Γ | Γ ⊨ t prop ℓ
+    | ℓ ≼ ℓ | ℓ finite | i ≤ i | t = t | σ = σ | ℓ = ℓ | φ = φ
+t |= 𝒞{t} | κ
+J |= 𝒫 | 𝒫 ⇔ 𝒫
+
+# Definitions
+
+## Levels
+
+// ℓ ::= i | ω; on numerals + and ⊔ are the meta's. Recursion on ℓ:
+ω + ℓ = ω      ℓ + ω = ω      ω ⊔ ℓ = ω      ℓ ⊔ ω = ω
+ℓ ≼ ℓ′ ⇔ ℓ ⊔ ℓ′ = ℓ′
+ℓ finite ⇔ ¬ (ℓ = ω)
+
+## Substitution
+
+// Recursion on t: for the renamings first (every entry a variable), then
+// for every σ. id = ↑⁰ and ↑ = ↑¹.
+☐ₙ[↑ⁱ] = ☐ₙ₊ᵢ
+☐₀[σ, t] = t
+☐ₙ₊₁[σ, t] = ☐ₙ[σ]
+κ[σ] = κ
+(S t)[σ] = S t[σ]
+(f e)[σ] = f[σ] e[σ]
+(λ f)[σ] = λ f[σ ∘ ↑, ☐₀]
+(A → B)[σ] = A[σ] → B[σ ∘ ↑, ☐₀]
+(ℕ-elim z s t)[σ] = ℕ-elim z[σ] s[(σ ∘ ↑) ∘ ↑, ☐₁, ☐₀] t[σ]
+(a ≡ a′ ∈ A)[σ] = a[σ] ≡ a′[σ] ∈ A[σ]
+∥A∥[σ] = ∥A[σ]∥
+· ∘ τ = ·
+↑⁰ ∘ τ = τ
+↑ⁱ⁺¹ ∘ (τ, t) = ↑ⁱ ∘ τ
+↑ⁱ⁺¹ ∘ ↑ⁿ = ↑ⁱ⁺ⁿ⁺¹
+(σ, t) ∘ τ = σ ∘ τ, t[τ]
+(Γ ▷ A)‖₀ = A[↑]
+(Γ ▷ A)‖ₙ₊₁ = Γ‖ₙ[↑]
+
+## Conversion
+
+// The least congruence containing the β-clauses. Unoriented.
+
+------------------------- (conv-beta-pi)
+(λ f) e ≈ f[id, e]
+
+------------------------- (conv-beta-z)
+ℕ-elim z s Z ≈ z
+
+---------------------------------------------- (conv-beta-s)
+ℕ-elim z s (S t) ≈ s[id, t, ℕ-elim z s t]
+
+------- (conv-refl)
+t ≈ t
+
+t ≈ t′
+------- (conv-sym)
+t′ ≈ t
+
+t ≈ t′      t′ ≈ t″
+------------------- (conv-trans)
+t ≈ t″
+
+t ≈ t′
+--------------- (conv-cong)
+𝒞{t} ≈ 𝒞{t′}
+
+## PERs
+
+// ⊤̂, 𝟙̂, ℕ̂ are generated: the least relations closed under their
+// constructor clauses and per-sym, per-trans, per-conv. The others are
+// defined (⇔).
+
+---------- (per-star)
+⊤̂(⋆, ⋆)
+
+----------- (per-unit)
+𝟙̂((), ())
+
+---------- (per-zero)
+ℕ̂(Z, Z)
+
+ℕ̂(a, a′)
+--------------- (per-suc)
+ℕ̂(S a, S a′)
+
+β(a, a′)
+---------- (per-sym)
+β(a′, a)
+
+β(a, a′)      β(a′, a″)
+------------------------ (per-trans)
+β(a, a″)
+
+β(a, a′)      a′ ≈ a″
+---------------------- (per-conv)
+β(a, a″)
+
+∅(a, a′) ⇔ ⊥
+(Π̂ φ ψ̄)(f, f′) ⇔ ∀ a a′. φ(a, a′) ⟹ ψ̄(a, a′)(f a, f′ a′)
+𝕌̂ᵢ(A, A′) ⇔ ∃ φ. A ≐ A′ type i ⟨φ⟩
+inh φ ⇔ ∃ a. φ(a, a)
+φ = φ′ ⇔ ∀ a a′. φ(a, a′) ↔ φ′(a, a′)
+
+## The type system
+
+// A ≐ A′ type ℓ ⟨φ⟩: closed A and A′ are equal types of level ℓ with the
+// element PER φ. One least fixpoint for all ℓ at once (LEM 6).
+
+------------------------ (ty-one)
+𝟙 ≐ 𝟙 type ℓ ⟨𝟙̂⟩
+
+------------------------ (ty-nat)
+ℕ ≐ ℕ type ℓ ⟨ℕ̂⟩
+
+i + 1 ≼ ℓ
+---------------------------- (ty-univ)
+𝕌ᵢ ≐ 𝕌ᵢ type ℓ ⟨𝕌̂ᵢ⟩
+
+A ≐ A′ type ℓ ⟨φ⟩
+∀ a a′. φ(a, a′) ⟹ B[id, a] ≐ B′[id, a′] type ℓ ⟨ψ̄(a, a′)⟩
+-------------------------------------------------------------- (ty-pi)
+A → B ≐ A′ → B′ type ℓ ⟨Π̂ φ ψ̄⟩
+
+p prop ℓ ⟨φ⟩      p′ prop ℓ ⟨φ′⟩      inh φ ↔ inh φ′
+----------------------------------------------------- (ty-prop-ext)
+p ≐ p′ type ℓ ⟨φ⟩
+
+A ≐ A′ type ℓ ⟨φ⟩      A′ ≈ A″
+------------------------------- (ty-conv)
+A ≐ A″ type ℓ ⟨φ⟩
+
+## Propositions
+
+// p prop ℓ ⟨φ⟩: p is a proposition over types of level ℓ, with the proof
+// PER φ, which is ⊤̂ or ∅ by its truth. PREDICATIVE PROPS: ℓ is the level
+// of the components, not 0 (see Ω).
+
+A ≐ A type ℓ ⟨φ⟩      φ(a, a)      φ(a′, a′)      φ(a, a′)
+----------------------------------------------------------- (prop-eq-true)
+(a ≡ a′ ∈ A) prop ℓ ⟨⊤̂⟩
+
+A ≐ A type ℓ ⟨φ⟩      φ(a, a)      φ(a′, a′)      ¬ φ(a, a′)
+------------------------------------------------------------- (prop-eq-false)
+(a ≡ a′ ∈ A) prop ℓ ⟨∅⟩
+
+A ≐ A type ℓ ⟨φ⟩      inh φ
+---------------------------- (prop-squash-true)
+∥A∥ prop ℓ ⟨⊤̂⟩
+
+A ≐ A type ℓ ⟨φ⟩      ¬ inh φ
+------------------------------ (prop-squash-false)
+∥A∥ prop ℓ ⟨∅⟩
+
+p prop ℓ ⟨φ⟩      p ≈ p′
+------------------------- (prop-conv)
+p′ prop ℓ ⟨φ⟩
+
+## Elements, environments, contexts
+
+a ≐ a′ ∈ A ⇔ ∃ φ. A ≐ A type ω ⟨φ⟩ ∧ φ(a, a′)
+
+------------ (env-empty)
+· ≐ · ∈ ε
+
+ρ ≐ ρ′ ∈ Γ      A[ρ] ≐ A[ρ′] type ω ⟨φ⟩      φ(a, a′)
+------------------------------------------------------ (env-ext)
+ρ, a ≐ ρ′, a′ ∈ Γ ▷ A
+
+------------- (ctx-empty)
+ε ≐ ε ctx
+
+Γ ≐ Γ′ ctx      Γ ⊨ A ≐ A′ type ω
+----------------------------------- (ctx-ext)
+Γ ▷ A ≐ Γ′ ▷ A′ ctx
+
+## The open judgements
+
+Γ ⊨ A ≐ A′ type ℓ ⇔ Γ ≐ Γ ctx ∧ ∀ ρ ρ′. ρ ≐ ρ′ ∈ Γ ⟹ ∃ φ. A[ρ] ≐ A′[ρ′] type ℓ ⟨φ⟩
+Γ ⊨ a ≐ a′ : A ⇔ Γ ⊨ A type ω ∧ ∀ ρ ρ′. ρ ≐ ρ′ ∈ Γ ⟹ ∃ φ. A[ρ] ≐ A[ρ′] type ω ⟨φ⟩ ∧ φ(a[ρ], a′[ρ′])
+Γ ⊨ σ ≐ σ′ : Θ ⇔ Γ ≐ Γ ctx ∧ Θ ≐ Θ ctx ∧ ∀ ρ ρ′. ρ ≐ ρ′ ∈ Γ ⟹ σ ∘ ρ ≐ σ′ ∘ ρ′ ∈ Θ
+Γ ⊨ A type ℓ ⇔ Γ ⊨ A ≐ A type ℓ
+Γ ⊨ p prop ℓ ⇔ Γ ⊨ p type ℓ ∧ ∀ ρ. ρ ≐ ρ ∈ Γ ⟹ ∃ φ. p[ρ] prop ℓ ⟨φ⟩
+Γ ⊨ a : A ⇔ Γ ⊨ a ≐ a : A
+Γ ⊨ σ : Θ ⇔ Γ ⊨ σ ≐ σ : Θ
+Γ ctx ⇔ Γ ≐ Γ ctx
+
+# Theorems
+
+// Each rule of NovaFoundation's fragment holds with ⊦ read as ⊨. The
+// representatives, by the kind of structure the foundation postulates;
+// the trailing comment names what carries the proof.
+
+## Equivalence
+
+Γ ⊨ a₀ ≐ a₁ : A
+----------------- (el-sym) // THM: LEM 3 (φ a PER)
+Γ ⊨ a₁ ≐ a₀ : A
+
+Γ ⊨ a₀ ≐ a₁ : A      Γ ⊨ a₁ ≐ a₂ : A
+-------------------------------------- (el-trans) // THM: LEM 3
+Γ ⊨ a₀ ≐ a₂ : A
+
+Γ ⊨ A₀ ≐ A₁ type ℓ
+-------------------- (ty-sym) // THM: LEM 3 (τ symmetric)
+Γ ⊨ A₁ ≐ A₀ type ℓ
+
+Γ ⊨ A₀ ≐ A₁ type ℓ      Γ ⊨ A₁ ≐ A₂ type ℓ
+------------------------------------------- (ty-trans) // THM: LEM 3 (τ transitive)
+Γ ⊨ A₀ ≐ A₂ type ℓ
+
+## Coercion
+
+Γ ⊨ A₀ ≐ A₁ type ω      Γ ⊨ a : A₀
+----------------------------------- (el-ty-coe) // THM: LEM 3 (τ functional: one φ)
+Γ ⊨ a : A₁
+
+Γ ⊨ A₀ ≐ A₁ type ω      Γ ⊨ A₀ type ℓ
+-------------------------------------- (ty-coe) // THM: LEM 5
+Γ ⊨ A₁ type ℓ
+
+Γ₀ ≐ Γ₁ ctx      Γ₀ ⊨ a : A
+---------------------------- (el-coe-ctx) // THM: LEM 7 (same environments)
+Γ₁ ⊨ a : A
+
+## Universes
+
+Γ ⊨ A type i
+-------------- (univ-i) // THM: 𝕌̂ᵢ, by definition
+Γ ⊨ A : 𝕌ᵢ
+
+Γ ⊨ A : 𝕌ᵢ
+-------------- (univ-e) // THM: 𝕌̂ᵢ, by definition
+Γ ⊨ A type i
+
+Γ ⊨ A₀ ≐ A₁ type i
+-------------------- (univ-eq-i) // THM: 𝕌̂ᵢ, by definition
+Γ ⊨ A₀ ≐ A₁ : 𝕌ᵢ
+
+Γ ⊨ A type ℓ      ℓ ≼ ℓ′
+------------------------- (ty-lift) // THM: LEM 4
+Γ ⊨ A type ℓ′
+
+Γ ⊨ A : 𝕌ᵢ
+------------------ (ty-lift-univ) // THM: multiple typing, ty-lift at i + 1
+Γ ⊨ A : 𝕌(i + 1)
+
+## Substitution
+
+Θ ⊨ t : A      Γ ⊨ σ : Θ
+-------------------------- (el-sub) // THM: LEM 1, t[σ][ρ] = t[σ ∘ ρ]
+Γ ⊨ t[σ] : A[σ]
+
+Γ ⊨ t : A
+---------------------- (el-sub-id) // THM: t[id] = t (LEM 1), el-refl
+Γ ⊨ t[id] ≐ t : A
+
+Γ ⊨ A type ω      Γ ⊨ σ : Θ      Γ ⊨ t : A[σ]
+----------------------------------------------- (var-sub-hit) // THM: ☐₀[σ, t] = t, el-refl
+Γ ⊨ ☐₀[σ, t] ≐ t : A[σ]
+
+Γ ⊨ σ₀ : Θ ▷ A      Γ ⊨ σ₁ : Θ ▷ A      Γ ⊨ ↑ ∘ σ₀ ≐ ↑ ∘ σ₁ : Θ      Γ ⊨ ☐₀[σ₀] ≐ ☐₀[σ₁] : A[↑ ∘ σ₁]
+------------------------------------------------------------------------------------------------------- (sub-extensional) // THM: env-ext, by definition
+Γ ⊨ σ₀ ≐ σ₁ : Θ ▷ A
+
+Γ ⊨ Γ‖ₙ type ω
+----------------- (el-var) // THM: induction on Γ, LEM 1
+Γ ⊨ ☐ₙ : Γ‖ₙ
+
+## Congruence and injectivity
+
+Γ ⊨ A₀ ≐ A₁ type ℓ      Γ ▷ A₀ ⊨ B₀ ≐ B₁ type ℓ
+------------------------------------------------- (ty-pi-cong) // THM: ty-pi, by definition
+Γ ⊨ A₀ → B₀ ≐ A₁ → B₁ type ℓ
+
+Γ ⊨ A₀ → B₀ ≐ A₁ → B₁ type ℓ
+------------------------------ (ty-pi-inj) // THM: LEM 2 (unique canonical forms), LEM 3
+Γ ⊨ A₀ ≐ A₁ type ℓ
+Γ ▷ A₁ ⊨ B₀ ≐ B₁ type ℓ
+
+## The formers
+
+Γ ⊨ t₀ : 𝟙      Γ ⊨ t₁ : 𝟙
+--------------------------- (el-one-prop) // THM: 𝟙̂ relates the whole conv-class of ()
+Γ ⊨ t₀ ≐ t₁ : 𝟙
+
+Γ ▷ ℕ ⊨ A type ω      Γ ⊨ z : A[id, Z]      Γ ▷ ℕ ▷ A ⊨ s : A[↑ ∘ ↑, S ☐₁]      Γ ⊨ t : ℕ
+--------------------------------------------------------------------------------------------- (el-nat-e) // THM: induction on ℕ̂, conv-beta-z, conv-beta-s
+Γ ⊨ ℕ-elim z s t : A[id, t]
+
+Γ ▷ ℕ ⊨ A type ω      Γ ⊨ z : A[id, Z]      Γ ▷ ℕ ▷ A ⊨ s : A[↑ ∘ ↑, S ☐₁]      Γ ⊨ t : ℕ
+--------------------------------------------------------------------------------------------- (el-nat-beta-s) // THM: conv-beta-s, per-conv
+Γ ⊨ ℕ-elim z s (S t) ≐ s[id, t, ℕ-elim z s t] : A[id, S t]
+
+Γ ▷ A ⊨ f : B
+--------------------- (el-pi-i) // THM: Π̂, LEM 1
+Γ ⊨ λ f : A → B
+
+Γ ⊨ f : A → B      Γ ⊨ e : A
+------------------------------ (el-pi-e) // THM: Π̂, by definition
+Γ ⊨ f e : B[id, e]
+
+Γ ▷ A ⊨ f : B      Γ ⊨ e : A
+--------------------------------------- (el-pi-beta) // THM: conv-beta-pi, per-conv
+Γ ⊨ (λ f) e ≐ f[id, e] : B[id, e]
+
+Γ ⊨ g₀ : A → B      Γ ⊨ g₁ : A → B      Γ ▷ A ⊨ g₀[↑] ☐₀ ≐ g₁[↑] ☐₀ : B
+------------------------------------------------------------------------- (el-pi-eta) // THM: Π̂ is extensional, by definition
+Γ ⊨ g₀ ≐ g₁ : A → B
+
+## The equality proposition
+
+Γ ⊨ a₀ ≐ a₁ : A
+------------------------------ (el-eq-i) // THM: prop-eq-true, per-star
+Γ ⊨ ⋆ : (a₀ ≡ a₁ ∈ A)
+
+Γ ⊨ s : (a₀ ≡ a₁ ∈ A)
+---------------------- (el-reflect) // THM: inh ∅ is ⊥, so prop-eq-true was the clause
+Γ ⊨ a₀ ≐ a₁ : A
+
+Γ ⊨ p prop ℓ      Γ ⊨ t₀ : p      Γ ⊨ t₁ : p
+--------------------------------------------- (el-prf-prop) // THM: ⊤̂ relates the whole conv-class of ⋆
+Γ ⊨ t₀ ≐ t₁ : p
+
+Γ ⊨ t : A
+--------------------- (el-squash-i) // THM: prop-squash-true, per-star
+Γ ⊨ ⋆ : ∥A∥
+
+Γ ⊨ s : ∥A∥      Γ ▷ A ⊨ b₀[↑] ≐ b₁[↑] : B[↑]
+---------------------------------------------- (el-squash-e-eq) // THM: inh φ gives the a to instantiate
+Γ ⊨ b₀ ≐ b₁ : B
+
+Γ ▷ p ⊨ s : q[↑]      Γ ▷ q ⊨ t : p[↑]
+--------------------------------------- (code-prop-eq) // THM, as type equality: ty-prop-ext
+Γ ⊨ p ≐ q type ℓ
+
+// Also THM, by the same means: el-refl, ty-refl, el-eq-ty-coe, ty-coe-ctx,
+// el-eq-coe-ctx, univ-eq-e, ty-sub, ty-sub-id, ty-sub-comp, el-sub-comp,
+// ty-sub-atoms, el-sub-atoms, ty-sub-pi, el-sub-lam, el-sub-app, el-sub-s,
+// el-sub-nat-e, el-sub-eq, el-sub-squash, el-sub-star (all: LEM 1 makes
+// both sides the same term), var-sub-miss, var-sub-wk, var-sub-id,
+// var-sub-comp, sub-empty, sub-ext, sub-comp, sub-id, sub-wk, sub-eta,
+// sub-id-pre, sub-id-post, sub-assoc, sub-empty-unique, el-one-i,
+// el-nat-z, el-nat-s, el-nat-beta-z, el-nat-eta (induction on ℕ̂),
+// el-squash-e-prf, el-nat-e-cong, el-pi-i-cong, el-pi-e-cong, and every
+// other -cong (the binary definitions).
+
+# Lemmas
+
+t[id] = t      t[σ][τ] = t[σ ∘ τ]      t[↑][σ, a] = t[σ]      // LEM 1: induction on t, renamings first
+A → B ≈ A′ → B′ ⟹ A ≈ A′ ∧ B ≈ B′      ¬ (𝟙 ≈ ℕ)      ¬ (𝟙 ≈ A → B)      // LEM 2: ≈ is confluent (the β-clauses are orthogonal), so conv-classes have at most one canonical form
+A ≐ A′ type ℓ ⟨φ⟩ ⟹ A′ ≐ A type ℓ ⟨φ⟩      // LEM 3: simultaneous induction on τ (Allen); with it: τ transitive,
+A ≐ A′ type ℓ ⟨φ⟩ ∧ A ≐ A″ type ℓ′ ⟨φ′⟩ ⟹ φ = φ′      // functional across levels, every φ a PER and conv-closed,
+A ≐ A′ type ℓ ⟨φ⟩ ∧ A″ ≈ A ⟹ A″ ≐ A′ type ℓ ⟨φ⟩      // conv-closed on both sides, and likewise for prop
+A ≐ A′ type ℓ ⟨φ⟩ ∧ ℓ ≼ ℓ′ ⟹ A ≐ A′ type ℓ′ ⟨φ⟩      // LEM 4: induction on τ; every clause is monotone in ℓ; likewise for prop
+A ≐ A′ type ℓ ⟨φ⟩ ∧ A ≐ A type ℓ′ ⟨φ⟩ ⟹ A′ ≐ A′ type ℓ′ ⟨φ⟩      // LEM 5: induction on τ; the level is a property of the code
+Γ₀ ≐ Γ₁ ctx ⟹ ∀ ρ ρ′. ρ ≐ ρ′ ∈ Γ₀ ↔ ρ ≐ ρ′ ∈ Γ₁      // LEM 7: induction on Γ₀, LEM 3
+
+// LEM 6, well-foundedness: τ at level ℓ refers to τ at lower levels only
+// through 𝕌̂ᵢ with i + 1 ≼ ℓ (a value fixed before level ℓ), and to itself
+// positively; the fixpoint exists, by induction on ℓ and then as a least
+// fixpoint, with PREDICATIVE PROPS. Allen's construction.
+
+# Ω
+
+// The two clauses NovaFoundation has and this fragment does not.
+
+Ω̂(p, p′) ⇔ ∃ φ. ∃ φ′. p prop ω ⟨φ⟩ ∧ p′ prop ω ⟨φ′⟩ ∧ (inh φ ↔ inh φ′)
+
+1 ≼ ℓ
+------------------------ (ty-prop) // OPEN
+Ω ≐ Ω type ℓ ⟨Ω̂⟩
+
+p prop ω ⟨φ⟩
+------------------- (prop-lift) // OPEN
+p ≐ p type 0 ⟨φ⟩
+
+// With them LEM 6 fails: Ω̂, and through prop-lift 𝕌̂₀, are values that
+// depend on τ at every level, while τ at level 1 depends on them (Ω and
+// 𝕌₀ as domains of Π). The operator is no longer monotone, and no
+// stratification by level restores it: this is the impredicativity of
+// Ω. The two ways out: (a) a tower Ωₗ, each relating the props of level
+// below it — a different theory, PREDICATIVE PROPS made syntactic; (b)
+// interpret typed derivations instead of closed terms — the setoid
+// model, where Ω is the meta's Ω and the rules stay the definition.

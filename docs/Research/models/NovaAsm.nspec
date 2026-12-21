@@ -1,0 +1,527 @@
+# NovaFoundation as an assembly semantics: a fragment
+
+// NovaPER's fragment, with Ω. A type is ONE thing: an assembly φ, a
+// relation φ(a, y) between closed terms and values, "a realizes y". No
+// term names a type. The universe 𝕌̂ᵢ is the assemblies small at i,
+// each realized by every term; Ω̂ is the propositions, likewise. Level
+// is then a property of the type, so ty-coe holds; Ω̂ is defined
+// outright, so ty-prop and prop-lift hold and PREDICATIVE PROPS is gone.
+// Nothing is OPEN. The price, against the PER files:
+//  * a realizer no longer tells which type a term means, so a term has
+//    a DENOTATION under an environment of values, and a λ denotes a
+//    meta function (Denotation);
+//  * a value is not a term or a closure: an assembly whose elements
+//    held types would contain itself;
+//  * the meta is a set theory and supplies the tower (The meta).
+// Realizers do not enter the judgements: every denotation is realized
+// by every instance of its term (LEM 4), and that is where computation
+// lives. ty-pi-inj stays refuted. Levels, Substitution and Conversion
+// are NovaPER's, verbatim.
+
+# Syntax
+
+// Added to the foundation's grammar. φ is an assembly, ψ̄ a family of
+// them over values (meta abstraction), y a value and ζ a value that is
+// a function, γ an environment of values with their types, κ the atoms,
+// 𝒞 a one-hole context, 𝒫 a meta formula.
+φ, ψ, χ ::= ⊤̂ | 𝟙̂ | ℕ̂ | 𝕌̂ᵢ | Ω̂ | Π̂ φ ψ̄ | ψ̄(y) | ⊤̂ ∣ 𝒫 | (φ)
+ψ̄, χ̄ ::= λ y. φ
+y, ζ ::= t | y(y) | φ
+γ ::= · | γ, y ∈ φ | (γ)
+κ ::= 𝕌ᵢ | Ω | 𝟙 | () | ℕ | Z | ⋆
+𝒞 ::= [] | S 𝒞 | λ 𝒞 | 𝒞 t | t 𝒞 | ℕ-elim 𝒞 t t | ℕ-elim t 𝒞 t | ℕ-elim t t 𝒞 | 𝒞 → t | t → 𝒞 | 𝒞 ≡ t ∈ t | t ≡ 𝒞 ∈ t | t ≡ t ∈ 𝒞 | ∥𝒞∥
+𝒫 ::= φ(t, y) | y ∈ φ | inh φ | y on φ | φ prop | φ small ℓ | ⊥ | ¬ 𝒫 | 𝒫 ∧ 𝒫 | 𝒫 ⟹ 𝒫 | 𝒫 ↔ 𝒫
+    | ∀ t y. 𝒫 | ∀ y. 𝒫 | ∀ γ. 𝒫 | ∃ φ. 𝒫 | ∃ y. 𝒫 | ∃ t. 𝒫 | ∃ γ. 𝒫 | ∃ σ. 𝒫 | (𝒫)
+    | γ ⊨ t ⇓ φ | γ ⊨ t ↓ y ∈ φ | γ ⊨ σ ↓ γ | σ ⊩ γ | γ ∈ Γ | t ≈ t | Γ ≐ Γ ctx | Γ ctx
+    | Γ ⊨ t ≐ t type | Γ ⊨ t ≐ t : t | Γ ⊨ σ ≐ σ : Γ | Γ ⊨ t type ℓ | Γ ⊨ t : t | Γ ⊨ σ : Γ
+    | ℓ ≼ ℓ | ℓ finite | i ≤ i | t = t | σ = σ | ℓ = ℓ | φ = φ | y = y
+t |= 𝒞{t} | κ
+J |= 𝒫 | 𝒫 ⇔ 𝒫
+
+# Definitions
+
+## Levels
+
+// ℓ ::= i | ω; on numerals + and ⊔ are the meta's. Recursion on ℓ:
+ω + ℓ = ω      ℓ + ω = ω      ω ⊔ ℓ = ω      ℓ ⊔ ω = ω
+ℓ ≼ ℓ′ ⇔ ℓ ⊔ ℓ′ = ℓ′
+ℓ finite ⇔ ¬ (ℓ = ω)
+
+## Substitution
+
+// Recursion on t: for the renamings first (every entry a variable), then
+// for every σ. id = ↑⁰ and ↑ = ↑¹.
+☐ₙ[↑ⁱ] = ☐ₙ₊ᵢ
+☐₀[σ, t] = t
+☐ₙ₊₁[σ, t] = ☐ₙ[σ]
+κ[σ] = κ
+(S t)[σ] = S t[σ]
+(f e)[σ] = f[σ] e[σ]
+(λ f)[σ] = λ f[σ ∘ ↑, ☐₀]
+(A → B)[σ] = A[σ] → B[σ ∘ ↑, ☐₀]
+(ℕ-elim z s t)[σ] = ℕ-elim z[σ] s[(σ ∘ ↑) ∘ ↑, ☐₁, ☐₀] t[σ]
+(a ≡ a′ ∈ A)[σ] = a[σ] ≡ a′[σ] ∈ A[σ]
+∥A∥[σ] = ∥A[σ]∥
+· ∘ τ = ·
+↑⁰ ∘ τ = τ
+↑ⁱ⁺¹ ∘ (τ, t) = ↑ⁱ ∘ τ
+↑ⁱ⁺¹ ∘ ↑ⁿ = ↑ⁱ⁺ⁿ⁺¹
+(σ, t) ∘ τ = σ ∘ τ, t[τ]
+(Γ ▷ A)‖₀ = A[↑]
+(Γ ▷ A)‖ₙ₊₁ = Γ‖ₙ[↑]
+
+## Conversion
+
+// The least congruence containing the β-clauses. Unoriented.
+
+------------------------- (conv-beta-pi)
+(λ f) e ≈ f[id, e]
+
+------------------------- (conv-beta-z)
+ℕ-elim z s Z ≈ z
+
+---------------------------------------------- (conv-beta-s)
+ℕ-elim z s (S t) ≈ s[id, t, ℕ-elim z s t]
+
+------- (conv-refl)
+t ≈ t
+
+t ≈ t′
+------- (conv-sym)
+t′ ≈ t
+
+t ≈ t′      t′ ≈ t″
+------------------- (conv-trans)
+t ≈ t″
+
+t ≈ t′
+--------------- (conv-cong)
+𝒞{t} ≈ 𝒞{t′}
+
+## Assemblies
+
+// An assembly is a relation between closed terms and values, closed
+// under ≈ in the term. A value is a closed data term ((), ⋆, a
+// numeral), a function, or an assembly; functions and assemblies are
+// equal extensionally. ℕ̂ is generated, the others are defined (⇔).
+// ζ on φ: ζ is a function whose domain is the y ∈ φ. ⊤̂ ∣ 𝒫 is ⊤̂ where
+// 𝒫 holds and empty where it does not, without deciding which.
+
+------- (asm-zero)
+ℕ̂(Z, Z)
+
+ℕ̂(a, b)
+----------- (asm-suc)
+ℕ̂(S a, S b)
+
+ℕ̂(a, b)      a ≈ a′
+------------------- (asm-conv)
+ℕ̂(a′, b)
+
+⊤̂(a, y) ⇔ a ≈ ⋆ ∧ y = ⋆
+𝟙̂(a, y) ⇔ a ≈ () ∧ y = ()
+(⊤̂ ∣ 𝒫)(a, y) ⇔ ⊤̂(a, y) ∧ 𝒫
+(Π̂ φ ψ̄)(f, ζ) ⇔ ζ on φ ∧ ∀ a y. φ(a, y) ⟹ ψ̄(y)(f a, ζ(y))
+𝕌̂ᵢ(a, y) ⇔ ∃ φ. y = φ ∧ φ small i
+Ω̂(a, y) ⇔ ∃ φ. y = φ ∧ φ prop
+y ∈ φ ⇔ ∃ a. φ(a, y)
+inh φ ⇔ ∃ y. y ∈ φ
+φ prop ⇔ φ = (⊤̂ ∣ inh φ)
+φ = φ′ ⇔ ∀ a y. φ(a, y) ↔ φ′(a, y)
+
+## Smallness
+
+// φ small ℓ: the assembly φ is a type of level ℓ. Generated, and no
+// term occurs in it. A proposition is small at every level whatever it
+// speaks of (sm-prf); Ω̂ enters at 1, 𝕌̂ᵢ at i + 1.
+
+--------- (sm-one)
+𝟙̂ small ℓ
+
+--------- (sm-nat)
+ℕ̂ small ℓ
+
+i + 1 ≼ ℓ
+---------- (sm-univ)
+𝕌̂ᵢ small ℓ
+
+1 ≼ ℓ
+--------- (sm-prop)
+Ω̂ small ℓ
+
+φ small ℓ      ∀ y. y ∈ φ ⟹ ψ̄(y) small ℓ
+---------------------------------------- (sm-pi)
+Π̂ φ ψ̄ small ℓ
+
+φ prop
+--------- (sm-prf)
+φ small ℓ
+
+## Denotation
+
+// γ ⊨ A ⇓ φ: under γ the term A denotes the type φ. γ ⊨ t ↓ y ∈ φ:
+// under γ the term t denotes the value y of the type φ. One least
+// fixpoint for both. A term is read AT a type because λ and application
+// carry none; that the reading does not matter is LEM 3. A numeral is
+// its own value, so den-nat-e-s can put it back as a term.
+
+--------- (den-one)
+γ ⊨ 𝟙 ⇓ 𝟙̂
+
+--------- (den-nat)
+γ ⊨ ℕ ⇓ ℕ̂
+
+----------- (den-univ)
+γ ⊨ 𝕌ᵢ ⇓ 𝕌̂ᵢ
+
+--------- (den-prop)
+γ ⊨ Ω ⇓ Ω̂
+
+γ ⊨ A ⇓ φ      ∀ y. y ∈ φ ⟹ (γ, y ∈ φ) ⊨ B ⇓ ψ̄(y)
+------------------------------------------------- (den-pi)
+γ ⊨ A → B ⇓ Π̂ φ ψ̄
+
+γ ⊨ A ⇓ φ      γ ⊨ a ↓ y ∈ φ      γ ⊨ a′ ↓ y′ ∈ φ
+------------------------------------------------- (den-eq)
+γ ⊨ (a ≡ a′ ∈ A) ⇓ ⊤̂ ∣ y = y′
+
+γ ⊨ A ⇓ φ
+------------------- (den-squash)
+γ ⊨ ∥A∥ ⇓ ⊤̂ ∣ inh φ
+
+γ ⊨ A ↓ φ ∈ 𝕌̂ᵢ
+-------------- (den-el)
+γ ⊨ A ⇓ φ
+
+γ ⊨ p ↓ φ ∈ Ω̂
+------------- (den-prf)
+γ ⊨ p ⇓ φ
+
+γ ⊨ A ⇓ φ      φ small i
+------------------------ (den-code)
+γ ⊨ A ↓ φ ∈ 𝕌̂ᵢ
+
+γ ⊨ p ⇓ φ      φ prop
+--------------------- (den-code-prop)
+γ ⊨ p ↓ φ ∈ Ω̂
+
+----------------------- (den-var-zero)
+(γ, y ∈ φ) ⊨ ☐₀ ↓ y ∈ φ
+
+γ ⊨ ☐ₙ ↓ y ∈ φ
+--------------------------- (den-var-suc)
+(γ, y′ ∈ φ′) ⊨ ☐ₙ₊₁ ↓ y ∈ φ
+
+--------------- (den-unit)
+γ ⊨ () ↓ () ∈ 𝟙̂
+
+𝒫
+----------------- (den-star)
+γ ⊨ ⋆ ↓ ⋆ ∈ ⊤̂ ∣ 𝒫
+
+------------- (den-zero)
+γ ⊨ Z ↓ Z ∈ ℕ̂
+
+γ ⊨ t ↓ b ∈ ℕ̂
+----------------- (den-suc)
+γ ⊨ S t ↓ S b ∈ ℕ̂
+
+ζ on φ      ∀ y. y ∈ φ ⟹ (γ, y ∈ φ) ⊨ f ↓ ζ(y) ∈ ψ̄(y)
+----------------------------------------------------- (den-lam)
+γ ⊨ λ f ↓ ζ ∈ Π̂ φ ψ̄
+
+γ ⊨ f ↓ ζ ∈ Π̂ φ ψ̄      γ ⊨ e ↓ y ∈ φ
+------------------------------------ (den-app)
+γ ⊨ f e ↓ ζ(y) ∈ ψ̄(y)
+
+γ ⊨ t ↓ Z ∈ ℕ̂      γ ⊨ z ↓ y ∈ φ
+-------------------------------- (den-nat-e-z)
+γ ⊨ ℕ-elim z s t ↓ y ∈ φ
+
+γ ⊨ t ↓ S b ∈ ℕ̂      γ ⊨ ℕ-elim z s b ↓ y ∈ ψ      (γ, b ∈ ℕ̂, y ∈ ψ) ⊨ s ↓ y′ ∈ φ
+--------------------------------------------------------------------------------- (den-nat-e-s)
+γ ⊨ ℕ-elim z s t ↓ y′ ∈ φ
+
+// Substitutions denote environments.
+
+--------- (den-sub-empty)
+γ ⊨ · ↓ ·
+
+---------- (den-sub-id)
+γ ⊨ ↑⁰ ↓ γ
+
+γ ⊨ ↑ⁱ ↓ γ′
+---------------------- (den-sub-wk)
+(γ, y ∈ φ) ⊨ ↑ⁱ⁺¹ ↓ γ′
+
+γ ⊨ σ ↓ γ′      γ ⊨ t ↓ y ∈ φ
+----------------------------- (den-sub-ext)
+γ ⊨ σ, t ↓ (γ′, y ∈ φ)
+
+## Environments, contexts
+
+// γ ∈ Γ: γ is an environment of Γ, each value an element of the type
+// its entry denotes. ρ ⊩ γ: the closing substitution ρ realizes γ.
+
+------ (env-empty)
+· ∈ ε
+
+γ ∈ Γ      γ ⊨ A ⇓ φ      y ∈ φ
+------------------------------- (env-ext)
+(γ, y ∈ φ) ∈ Γ ▷ A
+
+------ (rz-empty)
+· ⊩ ·
+
+ρ ⊩ γ      φ(a, y)
+------------------- (rz-ext)
+(ρ, a) ⊩ (γ, y ∈ φ)
+
+--------- (ctx-empty)
+ε ≐ ε ctx
+
+Γ ≐ Γ′ ctx      Γ ⊨ A ≐ A′ type
+------------------------------- (ctx-ext)
+Γ ▷ A ≐ Γ′ ▷ A′ ctx
+
+## The open judgements
+
+// No realizer occurs: LEM 4 supplies them.
+
+Γ ⊨ A type ℓ ⇔ Γ ctx ∧ ∀ γ. γ ∈ Γ ⟹ ∃ φ. γ ⊨ A ⇓ φ ∧ φ small ℓ
+Γ ⊨ A ≐ A′ type ⇔ Γ ctx ∧ ∀ γ. γ ∈ Γ ⟹ ∃ φ. γ ⊨ A ⇓ φ ∧ γ ⊨ A′ ⇓ φ
+Γ ⊨ a ≐ a′ : A ⇔ Γ ctx ∧ ∀ γ. γ ∈ Γ ⟹ ∃ φ. ∃ y. γ ⊨ A ⇓ φ ∧ γ ⊨ a ↓ y ∈ φ ∧ γ ⊨ a′ ↓ y ∈ φ
+Γ ⊨ σ ≐ σ′ : Θ ⇔ Γ ctx ∧ Θ ctx ∧ ∀ γ. γ ∈ Γ ⟹ ∃ γ′. γ′ ∈ Θ ∧ γ ⊨ σ ↓ γ′ ∧ γ ⊨ σ′ ↓ γ′
+Γ ⊨ a : A ⇔ Γ ⊨ a ≐ a : A
+Γ ⊨ σ : Θ ⇔ Γ ⊨ σ ≐ σ : Θ
+Γ ctx ⇔ Γ ≐ Γ ctx
+
+# Theorems
+
+// Each rule of NovaFoundation's fragment holds with ⊦ read as ⊨, Ω's
+// rules included. The representatives, by the kind of structure the
+// foundation postulates; the trailing comment names what carries the
+// proof.
+
+## Equivalence
+
+Γ ⊨ a₀ ≐ a₁ : A
+--------------- (el-sym) // THM: the definition is symmetric
+Γ ⊨ a₁ ≐ a₀ : A
+
+Γ ⊨ a₀ ≐ a₁ : A      Γ ⊨ a₁ ≐ a₂ : A
+------------------------------------ (el-trans) // THM: LEM 3 (one value)
+Γ ⊨ a₀ ≐ a₂ : A
+
+Γ ⊨ A₀ ≐ A₁ type
+---------------- (ty-sym) // THM: the definition is symmetric
+Γ ⊨ A₁ ≐ A₀ type
+
+Γ ⊨ A₀ ≐ A₁ type      Γ ⊨ A₁ ≐ A₂ type
+-------------------------------------- (ty-trans) // THM: LEM 3 (one type)
+Γ ⊨ A₀ ≐ A₂ type
+
+## Coercion
+
+Γ ⊨ A₀ ≐ A₁ type      Γ ⊨ a : A₀
+-------------------------------- (el-ty-coe) // THM: LEM 3
+Γ ⊨ a : A₁
+
+Γ ⊨ A₀ ≐ A₁ type      Γ ⊨ A₀ type ℓ
+----------------------------------- (ty-coe) // THM: LEM 3; small is said of the assembly
+Γ ⊨ A₁ type ℓ
+
+Γ₀ ≐ Γ₁ ctx      Γ₀ ⊨ a : A
+--------------------------- (el-coe-ctx) // THM: LEM 7 (same environments)
+Γ₁ ⊨ a : A
+
+## Universes
+
+Γ ⊨ A type i
+------------ (univ-i) // THM: den-code
+Γ ⊨ A : 𝕌ᵢ
+
+Γ ⊨ A : 𝕌ᵢ
+------------ (univ-e) // THM: den-el; LEM 4 makes the value small
+Γ ⊨ A type i
+
+Γ ⊨ A₀ ≐ A₁ type      Γ ⊨ A₀ type i      Γ ⊨ A₁ type i
+------------------------------------------------------ (univ-eq-i) // THM: LEM 3, den-code
+Γ ⊨ A₀ ≐ A₁ : 𝕌ᵢ
+
+Γ ⊨ A₀ ≐ A₁ : 𝕌ᵢ
+---------------- (univ-eq-e) // THM: den-el
+Γ ⊨ A₀ ≐ A₁ type
+
+Γ ⊨ A type ℓ      ℓ ≼ ℓ′
+------------------------ (ty-lift) // THM: LEM 6
+Γ ⊨ A type ℓ′
+
+## Ω
+
+// ty-prop and prop-lift are OPEN in the PER files. Here Ω̂ and prop are
+// defined before any level, so nothing obstructs them.
+
+Γ ctx
+------------ (ty-prop) // THM: den-prop, sm-prop
+Γ ⊨ Ω type 1
+
+Γ ⊨ p : Ω
+------------ (prop-lift) // THM: den-prf, sm-prf; LEM 4 makes the value a proposition
+Γ ⊨ p type 0
+
+Γ ⊨ p₀ ≐ p₁ : Ω
+---------------- (prop-lift-eq) // THM: den-prf
+Γ ⊨ p₀ ≐ p₁ type
+
+Γ ⊨ p₀ : Ω      Γ ⊨ p₁ : Ω      Γ ⊨ p₀ ≐ p₁ type
+------------------------------------------------ (prop-restrict) // THM: LEM 3, den-code-prop
+Γ ⊨ p₀ ≐ p₁ : Ω
+
+Γ ⊨ p : Ω      Γ ⊨ q : Ω      Γ ▷ p ⊨ s : q[↑]      Γ ▷ q ⊨ t : p[↑]
+-------------------------------------------------------------------- (code-prop-eq) // THM: both are ⊤̂ ∣ inh, and inh ↔ inh (LEM 4); assemblies are equal extensionally
+Γ ⊨ p ≐ q : Ω
+
+Γ ⊨ p : Ω      Γ ⊨ t₀ : p      Γ ⊨ t₁ : p
+----------------------------------------- (el-prf-prop) // THM: LEM 4: the value is ⋆
+Γ ⊨ t₀ ≐ t₁ : p
+
+## Substitution
+
+Θ ⊨ t : A      Γ ⊨ σ : Θ
+------------------------ (el-sub) // THM: LEM 2
+Γ ⊨ t[σ] : A[σ]
+
+Γ ⊨ t : A
+----------------- (el-sub-id) // THM: t[id] = t (LEM 1), el-refl
+Γ ⊨ t[id] ≐ t : A
+
+Γ ⊨ A type ω      Γ ⊨ σ : Θ      Γ ⊨ t : A[σ]
+--------------------------------------------- (var-sub-hit) // THM: ☐₀[σ, t] = t, el-refl
+Γ ⊨ ☐₀[σ, t] ≐ t : A[σ]
+
+Γ ⊨ σ₀ : Θ ▷ A      Γ ⊨ σ₁ : Θ ▷ A      Γ ⊨ ↑ ∘ σ₀ ≐ ↑ ∘ σ₁ : Θ      Γ ⊨ ☐₀[σ₀] ≐ ☐₀[σ₁] : A[↑ ∘ σ₁]
+---------------------------------------------------------------------------------------------------- (sub-cons-unique) // THM: an environment of Θ ▷ A is its tail and its head; LEM 3
+Γ ⊨ σ₀ ≐ σ₁ : Θ ▷ A
+
+Γ ⊨ Γ‖ₙ type ω
+-------------- (el-var) // THM: induction on Γ, LEM 2
+Γ ⊨ ☐ₙ : Γ‖ₙ
+
+## Congruence
+
+Γ ⊨ A₀ ≐ A₁ type      Γ ▷ A₀ ⊨ B₀ ≐ B₁ type
+------------------------------------------- (ty-pi-cong) // THM: den-pi; LEM 3 makes ψ̄ a family
+Γ ⊨ A₀ → B₀ ≐ A₁ → B₁ type
+
+## The formers
+
+Γ ⊨ t₀ : 𝟙      Γ ⊨ t₁ : 𝟙
+-------------------------- (el-one-prop) // THM: LEM 4: the value is ()
+Γ ⊨ t₀ ≐ t₁ : 𝟙
+
+Γ ▷ ℕ ⊨ A type ω      Γ ⊨ z : A[id, Z]      Γ ▷ ℕ ▷ A ⊨ s : A[↑ ∘ ↑, S ☐₁]      Γ ⊨ t : ℕ
+----------------------------------------------------------------------------------------- (el-nat-e) // THM: induction on the numeral t denotes, LEM 2
+Γ ⊨ ℕ-elim z s t : A[id, t]
+
+Γ ▷ ℕ ⊨ A type ω      Γ ⊨ z : A[id, Z]      Γ ▷ ℕ ▷ A ⊨ s : A[↑ ∘ ↑, S ☐₁]      Γ ⊨ t : ℕ
+----------------------------------------------------------------------------------------- (el-nat-beta-s) // THM: den-nat-e-s, LEM 2
+Γ ⊨ ℕ-elim z s (S t) ≐ s[id, t, ℕ-elim z s t] : A[id, S t]
+
+Γ ▷ A ⊨ f : B
+--------------- (el-pi-i) // THM: den-lam; LEM 3 makes ζ a function
+Γ ⊨ λ f : A → B
+
+Γ ⊨ f : A → B      Γ ⊨ e : A
+---------------------------- (el-pi-e) // THM: den-app, LEM 2
+Γ ⊨ f e : B[id, e]
+
+Γ ▷ A ⊨ f : B      Γ ⊨ e : A
+--------------------------------- (el-pi-beta) // THM: LEM 2
+Γ ⊨ (λ f) e ≐ f[id, e] : B[id, e]
+
+Γ ⊨ g₀ : A → B      Γ ⊨ g₁ : A → B      Γ ▷ A ⊨ g₀[↑] ☐₀ ≐ g₁[↑] ☐₀ : B
+----------------------------------------------------------------------- (el-pi-eta) // THM: functions are equal extensionally
+Γ ⊨ g₀ ≐ g₁ : A → B
+
+## The equality proposition
+
+Γ ⊨ a₀ ≐ a₁ : A
+--------------------- (el-eq-i) // THM: den-eq, den-star
+Γ ⊨ ⋆ : (a₀ ≡ a₁ ∈ A)
+
+Γ ⊨ s : (a₀ ≡ a₁ ∈ A)
+--------------------- (el-reflect) // THM: LEM 4: s realizes ⋆ in ⊤̂ ∣ y = y′, so y = y′
+Γ ⊨ a₀ ≐ a₁ : A
+
+Γ ⊨ t : A
+----------- (el-squash-i) // THM: den-squash, den-star, LEM 4
+Γ ⊨ ⋆ : ∥A∥
+
+Γ ⊨ s : ∥A∥      Γ ▷ A ⊨ b₀[↑] ≐ b₁[↑] : B[↑]
+--------------------------------------------- (el-squash-e-eq) // THM: inh φ gives the y to extend γ by; LEM 2 for the renaming ↑
+Γ ⊨ b₀ ≐ b₁ : B
+
+// Also THM, by the same means: el-refl, ty-refl, el-eq-ty-coe, ty-coe-ctx,
+// el-eq-coe-ctx, ty-sub, ty-sub-id, ty-sub-comp, el-sub-comp,
+// ty-sub-atoms, el-sub-atoms, ty-sub-pi, el-sub-lam, el-sub-app, el-sub-s,
+// el-sub-nat-e, el-sub-eq, el-sub-squash, el-sub-star (all: LEM 1 makes
+// both sides the same term), var-sub-miss, var-sub-wk, var-sub-id,
+// var-sub-comp, sub-empty, sub-ext, sub-comp, sub-id, sub-wk, sub-eta,
+// sub-id-pre, sub-id-post, sub-assoc, sub-empty-unique, el-one-i,
+// el-nat-z, el-nat-s, el-nat-beta-z, el-nat-eta (induction on the
+// numeral), el-squash-e-prf, and every -cong (the definitions are
+// binary).
+
+# Injectivity, and the level of an empty type
+
+// (Z ≡ S Z ∈ ℕ) denotes the empty assembly: Z and S Z are different
+// values. A Π into it from an inhabited domain is empty too, and the
+// empty assembly is one type, a proposition, small at 0. So ty-pi-inj
+// is refuted as in NovaPERExt, and the type that refutes ty-coe there
+// has level 0 here.
+
+ε ⊨ ℕ → (Z ≡ S Z ∈ ℕ) ≐ 𝟙 → (Z ≡ S Z ∈ ℕ) type      ¬ (ε ⊨ ℕ ≐ 𝟙 type)      // ty-pi-inj REFUTED
+ε ⊨ (Z ≡ S Z ∈ ℕ) ≐ 𝕌₀ → (Z ≡ S Z ∈ ℕ) type      ε ⊨ 𝕌₀ → (Z ≡ S Z ∈ ℕ) type 0      // THM: sm-prf
+
+# Lemmas
+
+t[id] = t      t[σ][τ] = t[σ ∘ τ]      t[↑][σ, a] = t[σ]      // LEM 1: induction on t, renamings first
+γ ⊨ σ ↓ γ′ ∧ γ′ ⊨ t ↓ y ∈ φ ⟹ γ ⊨ t[σ] ↓ y ∈ φ      γ ⊨ σ ↓ γ′ ∧ γ′ ⊨ A ⇓ φ ⟹ γ ⊨ A[σ] ⇓ φ      // LEM 2: induction on the denotation, renamings first; for a renaming it is ↔
+γ ∈ Γ ∧ γ ⊨ A ⇓ φ ∧ γ ⊨ A ⇓ φ′ ⟹ φ = φ′      γ ∈ Γ ∧ γ ⊨ A ⇓ φ ∧ γ ⊨ t ↓ y ∈ φ ∧ γ ⊨ t ↓ y′ ∈ φ ⟹ y = y′      // LEM 3, coherence: see below
+γ ⊨ t ↓ y ∈ φ ∧ ρ ⊩ γ ⟹ φ(t[ρ], y)      // LEM 4, realizability: induction on the denotation, LEM 1, the β-clauses; every φ is closed under ≈
+γ ∈ Γ ⟹ ∃ ρ. ρ ⊩ γ      γ ∈ Γ ∧ γ ⊨ A ⇓ φ ⟹ φ small ω      // LEM 5: LEM 4 at den-el and den-prf
+φ small ℓ ∧ ℓ ≼ ℓ′ ⟹ φ small ℓ′      // LEM 6: induction on small; every clause is monotone in ℓ
+Γ₀ ≐ Γ₁ ctx ⟹ ∀ γ. γ ∈ Γ₀ ↔ γ ∈ Γ₁      // LEM 7: induction on Γ₀, LEM 3
+
+// LEM 3 is the delicate one, and is SKETCHED, not proved. An
+// unannotated λ or application can be read at several types, so two
+// denotations of one term are first shown COMPATIBLE, by induction on
+// the term: equal data, functions that agree on compatible arguments,
+// assemblies with the same realizers of compatible values. On a small
+// assembly compatible values are equal, by induction on small. It needs
+// small to be generated: a universe of ALL assemblies of some size
+// would hold types on which the two readings differ.
+//
+// LEM 4 is the whole use of the realizers, and gives canonicity: a
+// closed t with ε ⊨ t : ℕ is ≈ the numeral it denotes. Consistency
+// needs no confluence: Z and S Z differ as values.
+
+# The meta
+
+// What the PER files build by induction, this file borrows.
+//  * Extensionality. Functions and assemblies are equal when they agree
+//    pointwise: el-pi-eta, code-prop-eq and ty-coe use nothing else.
+//  * Separation and power set. ⊤̂ ∣ 𝒫 exists for every 𝒫, and the
+//    propositions form a set. That is impredicative Ω, taken from the
+//    meta and not constructed.
+//  * The tower. For each i the assemblies small at i must form a SET,
+//    or 𝕌̂ᵢ is not a value. Π̂ over 𝕌̂ᵢ is a full function space, so
+//    from level 1 on this asks for a universe of the meta closed under
+//    Π: an inaccessible per level suffices, and since the sizes of the
+//    carriers are closed under exponent and sup, less is not expected
+//    to.
+//  * Well-foundedness is then plain: small at ℓ refers to small below ℓ
+//    through 𝕌̂ᵢ, to itself positively, and to Ω̂ and prop, which refer
+//    to no level.
+// No choice: LEM 3 makes every ψ̄ and ζ the proofs need a function.
