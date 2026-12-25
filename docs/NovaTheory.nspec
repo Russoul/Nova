@@ -1,0 +1,242 @@
+# Preface
+
+// Nova as a structure, stated concept by concept: each part of the
+// theory is an element of a set that Concepts defines — the empty
+// context is an element of the terminal objects of the category of
+// contexts. A MODEL is all that Core and Formers declare, and NOVA is
+// the initial model. The names after // on a line are the rules of
+// docs/NovaFoundation.nspec that the line gives.
+// Not yet here: the signature scheme (QIITs), the coinductive types,
+// and the morphisms of models that "initial" refers to.
+//
+// META-THEORY. Extensional type theory. Set is a universe, one of a
+// tower whose levels are not written; = is the equality, a proposition,
+// and its proof ⋆ is written only inside a tuple; { x : X | φ } is a
+// subset; ℕ is the natural numbers.
+//
+// NOTATION. x ≜ e defines x. x : X declares x, a part of a model. A
+// bare proposition is a law. Parameters stand before ⊦, and a free
+// letter is an implicit parameter. A record is an iterated × of named
+// fields closed by (), and its elements are tuples; in a pattern _
+// stands for the fields not named, and w@(x, _) names the whole w and
+// its part x.
+
+# Syntax
+
+// A set, an element, a pattern or a parameter list, over the
+// foundation's grammar.
+M, X, Y, F, G, ℂ, 𝔻 ::= t | Γ | σ | Δ | ē | l̄ | ℓ | Σ
+    | Set | Prop | _ | (M) | (M : M) | M → M | M × M | M M | M, M | M ↦ M | M@M
+    | M = M | M ≅ M | M ≤ M | {M : M| M} | M[M] | M ∘ M | M^op | ⟨M, M⟩ | [M, M]
+    | Category | Obj | Hom | id | assoc | unitL | unitR | Sets | M ⇝ M | to | from | Unique
+    | Terminal | ! | Initial | Coproduct | inl | inr | Psh | DPsh | ∫ M
+    | Ctxs | Ctx | M ⇒ M | Tys | Ty | Tms | Tm | Ext | Types | Rep
+    | Π | Prf | El | ⌜_⌝ | inj₁ | inj₂ | S | class | M ≼ M | Tel | Sp
+𝒟 ::= M | M : M | M ≜ M | M ⊦ M | M ⊦ M : M
+
+# Concepts
+
+## Categories
+
+Category ≜ (Obj : Set)
+         × (Hom : Obj → Obj → Set)
+         × (id : Hom A A)
+         × (_∘_ : Hom B C → Hom A B → Hom A C)
+         × (assoc : h ∘ (g ∘ f) = (h ∘ g) ∘ f)
+         × (unitL : id ∘ f = f)
+         × (unitR : f ∘ id = f)
+         × ()
+
+// For ℂ : Category, A : ℂ is A : Obj and ℂ(A, B) is Hom A B.
+
+ℂ^op : Category
+(Obj, Hom, id, _∘_, _)^op ≜ (Obj, A B ↦ Hom B A, id, g f ↦ f ∘ g, ⋆, ⋆, ⋆, ())
+
+Sets : Category
+Sets ≜ (Set, X Y ↦ X → Y, x ↦ x, g f ↦ (x ↦ g (f x)), ⋆, ⋆, ⋆, ())
+
+// Functors. F A and F f apply the two parts of F.
+ℂ ⇝ 𝔻 ≜ (F : ℂ → 𝔻)
+       × (F : ℂ(A, B) → 𝔻(F A, F B))
+       × (F id = id)
+       × (F (g ∘ f) = F g ∘ F f)
+       × ()
+
+## Sets
+
+X ≅ Y ≜ (to : X → Y)
+      × (from : Y → X)
+      × (from (to x) = x)
+      × (to (from z) = z)
+      × ()
+
+// X has exactly one element
+Unique X ≜ (x : X) × ((z : X) → z = x) × ()
+
+## Universal objects
+
+Terminal ℂ ≜ (T : ℂ)
+           × (! : ℂ(A, T))
+           × ((f : ℂ(A, T)) → f = !)
+           × ()
+
+Initial ℂ ≜ Terminal ℂ^op
+
+Coproduct ℂ A B ≜ (X : ℂ)
+                × (inl : ℂ(A, X))
+                × (inr : ℂ(B, X))
+                × ([_,_] : ℂ(A, C) → ℂ(B, C) → ℂ(X, C))
+                × ([f, g] ∘ inl = f)
+                × ([f, g] ∘ inr = g)
+                × ((h : ℂ(X, C)) → h = [h ∘ inl, h ∘ inr])
+                × ()
+
+## Presheaves
+
+Psh ℂ ≜ ℂ^op ⇝ Sets
+
+// The action, for P : Psh ℂ, x : P B and f : ℂ(A, B)
+x[f] ≜ P f x
+
+// Displayed presheaves over P : Psh ℂ
+DPsh P ≜ (Q : (A : ℂ) → P A → Set)
+       × (_[_] : Q B x → (f : ℂ(A, B)) → Q A x[f])
+       × (q[id] = q)
+       × (q[g ∘ f] = q[g][f])
+       × ()
+
+// The category of elements of P : Psh ℂ; id and ∘ are those of ℂ
+∫ P : Category
+∫ P ≜ ((A : ℂ) × P A, (A, a) (B, b) ↦ { f : ℂ(A, B) | b[f] = a }, id, _∘_, ⋆, ⋆, ⋆, ())
+
+# Core
+
+Ctxs@(Ctx, _⇒_, id, _∘_, _) : Category      // sub-id, sub-comp, sub-assoc, sub-id-pre, sub-id-post
+(ε, ·, _) : Terminal Ctxs                   // ctx-empty, sub-empty, sub-empty-unique
+Tys@(Ty, _) : Psh Ctxs                      // ty-sub, ty-sub-id, ty-sub-comp
+Tms@(Tm, _[_], _) : DPsh Tys                // el-sub, el-sub-id, el-sub-comp
+
+## Context extension
+
+// What a substitution into Θ ▷ A consists of, for A : Ty Θ
+Ext Θ A : Psh Ctxs
+Ext Θ A ≜ (Γ ↦ (σ : Γ ⇒ Θ) × Tm Γ A[σ], τ (σ, a) ↦ (σ ∘ τ, a[τ]), ⋆, ⋆, ())
+
+// Θ ▷ A with the pair (↑, ☐₀) is the terminal context with such a pair;
+// ⟨σ, a⟩ is the substitution into it from Γ with (σ, a), which the
+// foundation writes (σ, a).
+(A : Ty Θ) ⊦ ((Θ ▷ A, ↑, ☐₀), ⟨_,_⟩, _) : Terminal (∫ (Ext Θ A))      // ctx-ext, sub-wk, el-var, sub-ext
+
+// Unfolded, for ρ : Γ ⇒ Θ ▷ A: sub-wk-ext, var-sub-hit, sub-ext-unique
+↑ ∘ ⟨σ, a⟩ = σ      ☐₀[⟨σ, a⟩] = a      ρ = ⟨↑ ∘ ρ, ☐₀[ρ]⟩
+
+// LEMMA, by the third law: sub-ext-post
+⟨σ, a⟩ ∘ τ = ⟨σ ∘ τ, a[τ]⟩
+
+// The lift of σ : Γ ⇒ Θ, a substitution Γ ▷ A[σ] ⇒ Θ ▷ A: sub-lift
+σ ▷ A ≜ ⟨σ ∘ ↑, ☐₀⟩
+
+# The internal language
+
+// From here on every line is INTERNAL: read in the presheaves over
+// Ctxs, the standard model of the meta-theory. A set is a presheaf, a
+// family of sets a displayed presheaf, and an element x : X is an
+// element of X Γ for every Γ, with x[σ] the element at the source of σ.
+// So whatever is declared commutes with substitution, and no clause
+// says so. X → Y is the exponential, = is equality at each Γ, and ℕ is
+// constant. Inside, Tys is a set Ty and Tms a family Tm : Ty → Set.
+// Concepts is read inside as it stands.
+//
+// BINDING. A function out of Tm A is a binder: for A : Ty Γ and a
+// presheaf X, the functions Tm A → X at Γ are the elements of
+// X (Γ ▷ A), by Ext and the Yoneda lemma. So B : Tm A → Ty is the
+// foundation's Γ ▷ A ⊦ B type, and B a its B[id, a].
+
+// The category of types
+Types ≜ (Ty, A B ↦ (Tm A → Tm B), x ↦ x, g f ↦ (x ↦ g (f x)), ⋆, ⋆, ⋆, ())
+
+// A type whose elements are the set X
+Rep X ≜ (A : Ty) × (Tm A ≅ X)
+
+# Formers
+
+## Mapping in
+
+// The elements of the type ARE a set built from Ty and Tm. to and from
+// are the eliminator and the constructor, the two laws β and η.
+(𝟙, _) : Rep ()                                               // ty-one, el-one-i, el-one-prop
+(B : Tm A → Ty) ⊦ (Σ A B, _) : Rep ((a : Tm A) × Tm (B a))    // ty-sigma, el-sigma-e₁, el-sigma-e₂, el-sigma-i
+(B : Tm A → Ty) ⊦ (Π A B, _) : Rep ((a : Tm A) → Tm (B a))    // ty-pi, el-pi-e, el-pi-i
+
+## Propositions
+
+Ω : Ty                                                  // ty-prop
+Prf : Tm Ω → Ty                                         // prop-lift
+(s t : Tm (Prf p)) → s = t                              // el-prf-prop
+(Tm (Prf p) → Tm (Prf q)) → (Tm (Prf q) → Tm (Prf p)) → p = q      // code-prop-eq
+(a b : Tm A) ⊦ (a ≡ b ∈ A) : Tm Ω                       // code-eq
+(a b : Tm A) ⊦ _ : Tm (Prf (a ≡ b ∈ A)) ≅ (a = b)       // el-reflect, el-eq-i
+∥A∥ : Tm Ω                                              // code-squash
+⋆ : Tm A → Tm (Prf ∥A∥)                                 // el-squash-i
+_ : (Tm A → Tm (Prf q)) → Tm (Prf ∥A∥) → Tm (Prf q)     // el-squash-e-prf
+
+// LEMMA: Prf p = Prf q gives p = q, by code-prop-eq (prop-restrict).
+
+## Mapping out
+
+// Maps from the type into any type C are fixed by data on its
+// constructors. C ranges over Ty alone: Tm ℕ is not the ℕ of the
+// meta-theory, since under a binder it has variables.
+(𝟘, _) : Initial Types                                  // ty-zero, el-zero-e
+(A ⊎ B, inj₁, inj₂, _) : Coproduct Types A B            // ty-sum, el-sum-i₁, el-sum-i₂
+
+ℕ : Ty      Z : Tm ℕ      S : Tm ℕ → Tm ℕ               // ty-nat, el-nat-z, el-nat-s
+(z : Tm C) (s : Tm C → Tm C) ⊦ _ : Unique { f : Tm ℕ → Tm C | (f Z = z) × ((n : Tm ℕ) → f (S n) = s (f n)) }
+
+(R : Tm A → Tm A → Tm Ω) ⊦ A / R : Ty                   // ty-quot
+class : Tm A → Tm (A / R)                               // el-quot-i
+Tm (Prf (R a b)) → class a = class b                    // el-quot-eq
+(f : Tm A → Tm C) ⊦ _ : ((a b : Tm A) → Tm (Prf (R a b)) → f a = f b)
+    → Unique { g : Tm (A / R) → Tm C | (a : Tm A) → g (class a) = f a }
+
+// DEPENDENT ELIMINATION. LEMMA: each property above extends from a type
+// C to a family C : Tm X → Ty, with sections for maps — take the plain
+// property at Σ X C; the first projection of the map it gives is the
+// identity, by uniqueness. The unique sections are ⊎-elim (el-sum-e),
+// ℕ-elim (el-nat-e) and quot-elim (el-quot-e); existence is their β
+// rules, uniqueness their η rules. At ℕ:
+(C : Tm ℕ → Ty) (z : Tm (C Z)) (s : (n : Tm ℕ) → Tm (C n) → Tm (C (S n)))
+    ⊦ _ : Unique { f : (n : Tm ℕ) → Tm (C n) | (f Z = z) × ((n : Tm ℕ) → f (S n) = s n (f n)) }
+
+## Universes
+
+// The bound, a property. In Nova it is the least relation with the
+// clauses below.
+_≼_ : Ty → ℕ → Prop
+(𝕌 ℓ, El, ⌜_⌝, _) : Rep { A : Ty | A ≼ ℓ }      // ty-univ, univ-e, lvl-el, univ-i, univ-beta, univ-eta
+
+A ≼ ℓ → ℓ ≤ ℓ′ → A ≼ ℓ′                         // lvl-lift
+𝕌 ℓ ≼ ℓ + 1      Ω ≼ 1      Prf p ≼ 0           // lvl-univ, lvl-prop, lvl-prf
+𝟘 ≼ 0      𝟙 ≼ 0      ℕ ≼ 0                     // lvl-zero, lvl-one, lvl-nat
+A ≼ ℓ → ((a : Tm A) → B a ≼ ℓ) → Π A B ≼ ℓ      // lvl-pi
+A ≼ ℓ → ((a : Tm A) → B a ≼ ℓ) → Σ A B ≼ ℓ      // lvl-sigma
+A ≼ ℓ → B ≼ ℓ → A ⊎ B ≼ ℓ                       // lvl-sum
+A ≼ ℓ → A / R ≼ ℓ                               // lvl-quot
+
+## Telescopes, spines, records
+
+// Defined in every model, by recursion on the length.
+Tel : ℕ → Set
+Tel 0 ≜ ()                                      // its element is ε
+Tel (n + 1) ≜ (A : Ty) × (Tm A → Tel n)         // A ◁ Δ
+
+Sp : Tel n → Set
+Sp ε ≜ ()                                       // its element is ·
+Sp (A ◁ Δ) ≜ (e : Tm A) × Sp (Δ e)              // e, ē
+
+ε ≼ ℓ ≜ ()                                      // lvl-tel-empty
+A ◁ Δ ≼ ℓ ≜ (A ≼ ℓ) × ((a : Tm A) → Δ a ≼ ℓ)    // lvl-tel-ext
+
+// l̄ is a list of n distinct labels
+(Δ : Tel n) ⊦ (Rec l̄ Δ, _) : Rep (Sp Δ)         // ty-rec, sp-rec-proj, el-rec-i, el-rec-eta
+Δ ≼ ℓ → Rec l̄ Δ ≼ ℓ                             // lvl-rec
