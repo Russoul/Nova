@@ -359,7 +359,7 @@ J ::= Σ sig | Γ ctx | Γ ≐ Γ ctx | Σ ⊦ Γ ctx
 //   (the Ω-formers and propositional extensionality). The former names
 //   the connective or constructor, and the kind distinguishes
 //   introduction (i), elimination (e), computation (beta), uniqueness
-//   (eta), injectivity (inj), a clause of substitution (sub) and the
+//   (eta), a clause of substitution (sub) and the
 //   bound's monotonicity (lift). These names are the ones
 //   docs/NovaKernel.nspec and the sources cite; there are no other
 //   synonyms.
@@ -508,10 +508,9 @@ l̄ distinct      |l̄| = |Δ|      l ∈ l̄      l ∉ l̄      |Δ| = i
 // unwritten. el-pi-e concludes at B[id, e] from f : A → B and e : A,
 // with A and B inputs that the notation of the first premise shows;
 // el-sigma-e₂ concludes at B[id, t .π₁] from t : A × B; el-reflect
-// concludes a₀ ≐ a₁ : A from s : Prf (a₀ ≡ a₁ ∈ A). And since the type
-// formers are INJECTIVE (Injectivity, under Types), such inputs are
-// determined by the type itself: a type that is both A → B and A′ → B′
-// has A and A′ the same, and B and B′ the same.
+// concludes a₀ ≐ a₁ : A from s : Prf (a₀ ≡ a₁ ∈ A). Such an input is
+// read off the premise that shows it and stays an input: NO law says
+// that a type determines its components (Injectivity, under Types).
 //
 // EVERY TYPE HAS A BOUND (by induction on how a type is generated:
 // Bounds has a clause at every former). So any two types share a bound
@@ -788,7 +787,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 // universes by the BRIDGE below; which levels BOUND a type is a
 // property of it, with a clause per former (Bounds). This section
 // holds what is GENERIC to types: the universe former and the bridge,
-// substitution, and injectivity.
+// and substitution.
 //
 //  * A CUMULATIVE TOWER 𝕌₀ : 𝕌₁ : 𝕌₂ : … — each universe a type one
 //    level up, never at its own level (Girard), and each a
@@ -895,58 +894,20 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 
 ## Injectivity
 
-// An operation gives the same object at the same inputs. The
-// INJECTIVITY laws — ty-pi-inj, ty-sigma-inj, ty-sum-inj and
-// ty-quot-inj at their formers below, ty-rec-inj, ty-qiit-inj and
-// ty-nu-inj at theirs — say the converse of the type formers: the same
-// type has the same components. They do NOT follow from the rest of
-// the theory — in the plain set-theoretic model (types as sets,
-// function types as sets of graphs) the hypothesis
-// h : Prf (⌜𝟙 → 𝟘⌝ ≡ ⌜ℕ → 𝟘⌝ ∈ 𝕌₀) is satisfiable (both function spaces are
-// the empty set), yet 𝟙 ≐ ℕ is refuted. They are stated so that a type
-// DETERMINES its components — which is what lets a rule leave an input
-// unwritten (Judgements) — and the setoid model validates them all at
-// once: there a type denotes a structural CODE, and these laws are the
-// ordinary injectivity of the code constructors. (The PROP summand is
-// the deliberate exception: its equality is extensional, and it has no
-// injectivity — see THE PROPOSITION LIFT and the prop-cluster note below.)
-// Models that collapse structurally distinct types (the set-theoretic
-// one above) are thereby excluded. A concrete consequence: a context
-// hypothesizing Prf (⌜𝟙 → 𝟘⌝ ≡ ⌜ℕ → 𝟘⌝ ∈ 𝕌₀) is INCONSISTENT (𝟙 ≐ ℕ gives
-// Z ≐ S Z : ℕ via el-one-prop, and a ℕ-elim discriminator into 𝕌₀ turns
-// that into an inhabitant of 𝟘).
+// An operation gives the same object at the same inputs. The converse
+// — the same type has the same components — is NOT a law: no type
+// former is stated injective. It is a property of a MODEL. The setoid
+// model has it (a type denotes a structural CODE); the plain
+// set-theoretic one (types as sets, function types as sets of graphs)
+// refutes it: 𝟙 → 𝟘 and ℕ → 𝟘 are both the empty set, while 𝟙 and ℕ
+// differ.
 //
 // Notes:
-//  * The codomain/relation components are concluded UNDER the domain —
-//    this is what keeps the rules compatible with empty-domain
-//    collapses (𝟘 → 𝟙 ≐ 𝟘 → ℕ is harmless: under a 𝟘-hypothesis the
-//    component 𝟙 ≐ ℕ is derivable by absurdity anyway).
-//  * Quotient relations are Ω-valued, so the relation components are
-//    compared at Ω, where sameness IS logical equivalence
-//    (code-prop-eq). Quotient type equality therefore coincides with
-//    NuPRL's iff-based one — obtained through structural rules rather
-//    than a bespoke clause. This does not compromise a universe's
-//    structural discipline: it is structural in its FORMERS and
-//    extensional in its element slots (≐ on elements is extensional
-//    via reflection); the Ω-slot in ty-quot is the same pattern, and
-//    the prop summand (THE PROPOSITION LIFT) the same pattern once more.
-//  * class stays NON-injective: class a ≐ class b : A / R does not
-//    entail a ≐ b — that is the entire point of quotients.
-//  * The PROP cluster (the types Prf p; Ω's formers are ∥-∥ and ≡)
-//    has NO injectivity rules at its formers: Ω is the anti-structural
-//    universe, compared by inhabitation alone (see the Ω block in the
-//    element rules) — a property of each universe's own equality on
-//    the prop summand. Prf itself IS injective (prop-restrict), which
-//    returns only the propositions, compared at Ω. Equality is
-//    Ω-VALUED, so it
-//    inherits this: there is no eq-injectivity — code-prop-eq makes
-//    (Z ≡ Z ∈ ℕ) ≐ (S Z ≡ S Z ∈ ℕ) : Ω (both true), while the
-//    endpoint equalities Z ≐ S Z are refutable.
+//  * Prf IS injective (prop-restrict), which returns only the
+//    propositions, compared at Ω.
 //  * No-confusion (a Π-type is never equal to ℕ, a Σ-type, ...) is NOT
 //    expressible as a rule of this positive inference system, and in
-//    inconsistent contexts it is false. It remains a meta-property of
-//    consistent contexts, inherited from the meta's no-confusion for
-//    the code universes.
+//    inconsistent contexts it is false.
 //  * S-injectivity and pair-injectivity need no rules: they are already
 //    derivable (apply a ℕ-elim predecessor, respectively the
 //    projections, to both sides). Ditto inj₁/inj₂-injectivity and -disjointness:
@@ -954,8 +915,7 @@ id ∘ σ ≐ σ : Γ₀ ⇒ Γ₁
 //    right case returns a fixed default (the compared element itself
 //    serves), disjointness by a ⊎-elim discriminator at constant
 //    motive ℕ (Z left, S Z right) followed by the standard Z ≐ S Z
-//    refutation. The TYPE former ⊎ is injective by rule (ty-sum-inj),
-//    like every other structural former.
+//    refutation.
 
 # Elements
 
@@ -1418,7 +1378,7 @@ n < |Γ|
 // instantiated body, the ⋆ typed by el-eq-i at the reflexive
 // instance a ≡ a, so a let and its unfolding are interchangeable
 // everywhere. NOT a type former — nothing is introduced or
-// eliminated, hence no eta and no injectivity — and DEFINED: el-let
+// eliminated, hence no eta — and DEFINED: el-let
 // gives its form and el-let-beta is its one clause (the same object
 // as ((λ (λ b)) a) ⋆, by two el-pi-beta steps). It is displayed so
 // that a local definition reads as one, not as its λ-plumbing. A body
@@ -1434,11 +1394,6 @@ n < |Γ|
 Γ ▷ A ▷ Prf (☐₀ ≡ a[↑] ∈ A[↑]) ⊦ b : B
 ---------------------------------------------- (el-let-beta) // clause
 Γ ⊦ let a b ≐ b[id, a, ⋆] : B[id, a, ⋆]
-
-Γ ⊦ A₀ → B₀ ≐ A₁ → B₁ type
------------------------------- (ty-pi-inj)
-Γ ⊦ A₀ ≐ A₁ type
-Γ ▷ A₁ ⊦ B₀ ≐ B₁ type
 
 # Σ
 
@@ -1475,11 +1430,6 @@ n < |Γ|
 Γ ⊦ t : A × B
 ------------------------------------ (el-sigma-eta)
 Γ ⊦ (t .π₁ , t .π₂) ≐ t : A × B
-
-Γ ⊦ A₀ × B₀ ≐ A₁ × B₁ type
------------------------------- (ty-sigma-inj)
-Γ ⊦ A₀ ≐ A₁ type
-Γ ▷ A₁ ⊦ B₀ ≐ B₁ type
 
 # ⊎
 
@@ -1533,11 +1483,6 @@ n < |Γ|
 // agree on both injections are equal — chain el-sum-eta through the
 // eliminator they both equal.
 
-Γ ⊦ A₀ ⊎ B₀ ≐ A₁ ⊎ B₁ type
------------------------------- (ty-sum-inj)   // non-dependent: both
-Γ ⊦ A₀ ≐ A₁ type                              //   components over Γ
-Γ ⊦ B₀ ≐ B₁ type
-
 # Quotients
 
 Γ ▷ A ▷ A[↑] ⊦ R : Ω
@@ -1587,11 +1532,6 @@ n < |Γ|
 // quot-elim motive, which is why B ranges over TYPES here and Ω is one
 // (ty-prop).
 
-Γ ⊦ A₀ / R₀ ≐ A₁ / R₁ type
---------------------------------- (ty-quot-inj)
-Γ ⊦ A₀ ≐ A₁ type
-Γ ▷ A₁ ▷ A₁[↑] ⊦ R₀ ≐ R₁ : Ω
-
 # Ω: the propositions
 
 Γ ctx
@@ -1601,13 +1541,12 @@ n < |Γ|
 // Ω is the universe of mere propositions, below the tower's bottom
 // (⌜Ω⌝ : 𝕌₁, THE TOWER); an element of Ω is a PROPOSITION. Its equality
 // discipline is the mirror image of the structural universes'.
-// Structural types are the same when their components are
-// (Injectivity, under Types); propositions are the same when they are
+// Structural types are the same when their components are;
+// propositions are the same when they are
 // EQUI-TRUE (code-prop-eq). Each discipline is sound only on
 // its own cluster, and the two COEXIST at every 𝕌ℓ on disjoint
 // clusters (THE PROPOSITION LIFT: a proposition's type of proofs has a
-// 𝕌₀ code; Ω itself has a 𝕌₁ code and never a 𝕌₀ code; no rule crosses the clusters,
-// and there is no Ω analogue of any inj rule).
+// 𝕌₀ code; Ω itself has a 𝕌₁ code and never a 𝕌₀ code; no rule crosses the clusters).
 //
 // PROPOSITIONAL EQUALITY LIVES HERE: (a₀ ≡ a₁ ∈ A) is an ELEMENT of
 // Ω, not a type (the OTT design — observational equality in a
@@ -1710,7 +1649,7 @@ n < |Γ|
 //    see ty-quot):
 //      1. Mutually implied relations give EQUAL quotient types:
 //         code-prop-eq under Γ ▷ A ▷ A[↑] gives R₀ ≐ R₁ : Ω, then
-//         ty-quot; dually ty-quot-inj returns only iff-content.
+//         ty-quot.
 //         A proof-relevant presentation is recovered as A / ∥R∥.
 //      2. Effectivity, in the ONLY form it can take: quotient equality
 //         is the equivalence CLOSURE. For R : Ω over Γ ▷ A ▷ A[↑] with
@@ -1785,9 +1724,8 @@ n < |Γ|
 //    (item 2 above) is its counterpart in the theory. This does NOT
 //    collapse A / R into A / R⁺: type equality is equality of CODES,
 //    the quotient code carries its relation, and R, R⁺ are not
-//    pointwise equi-inhabited — so ty-quot-inj is untouched, at the
-//    price that two quotient types may denote the same setoid while
-//    remaining distinct types.
+//    pointwise equi-inhabited — at the price that two quotient types
+//    may denote the same setoid while remaining distinct types.
 
 Γ ⊦ A type
 ------------------ (code-squash)
@@ -1989,15 +1927,6 @@ l′ l̄ distinct
 Γ ⊦ t : Rec l̄ Δ
 ---------------------------- (el-rec-eta)
 Γ ⊦ ⟨l̄ ↪ t.l̄⟩ ≐ t : Rec l̄ Δ
-
-// Injectivity, at ONE label list (labels are parameters). That records
-// with different label lists are different types is no-confusion —
-// like Π against Σ, not a rule, and a meta-property of consistent
-// contexts only.
-
-Γ ⊦ Rec l̄ Δ₀ ≐ Rec l̄ Δ₁ type
------------------------------- (ty-rec-inj)
-Γ ⊦ Δ₀ ≐ Δ₁ tel
 
 # Quotient inductive-inductive types (signatures)
 //
@@ -2675,8 +2604,8 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 ## Identity
 
 // 𝒮.𝕤 ē is formed from a signature 𝒮, a sort position and an index
-// spine, and two QIIT types are the same exactly when their
-// signatures, positions and indices are (ty-qiit, ty-qiit-inj) —
+// spine, and two QIIT types are the same when their
+// signatures, positions and indices are (ty-qiit) —
 // homogeneous with every other former. A signature is an object of a
 // space of its own, Γ ⊦ 𝒮 qctx, generated by the ToS rules above: two
 // signatures are the same when they are generated the same way from
@@ -2687,9 +2616,7 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 // inductive-inductive self-reference is a BOUND reference (a ⬡-index)
 // inside the finite signature: sameness of signatures never unfolds
 // the fixpoint into its carrier. (It is finer than initial-algebra
-// isomorphism — it distinguishes entry reorderings; choosing this
-// granularity over the semantic one is the commitment Injectivity,
-// under Types already makes.)
+// isomorphism — it distinguishes entry reorderings.)
 //
 // A REFERENCE IS TRANSPARENT (qctx-ref-unfold): a named QIIT is the
 // QIIT written out with the same entries, two entries with the same
@@ -2752,15 +2679,6 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 Γ ⊦ θ : ⟦𝒮‖𝕔⟧ᵗ[id, ι(𝒮)]
 ------------------------------------------------------------------------- (el-qiit-path)
 Γ ⊦ ⟦𝕝⟧[id, θᴺ, ι(𝒮), θᵀ] ≐ ⟦𝕣⟧[id, θᴺ, ι(𝒮), θᵀ] : El ⟦𝕦⟧[id, θᴺ, ι(𝒮), θᵀ]
-
-## Injectivity
-
-// The same sort type at ONE signature has the same index spine — the
-// ty-pi-inj block, extended to the QIIT former.
-
-Γ ⊦ 𝒮.𝕤 ē₀ ≐ 𝒮.𝕤 ē₁ type
--------------------------------------------------------- (ty-qiit-inj)
-Γ ⊦ ē₀ ≐ ē₁ : ⟦𝒮‖𝕤⟧ᵗ[id, ι(𝒮)]
 
 ## Elimination
 
@@ -3210,8 +3128,8 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 //     algebra (el-qiit-eta), and β holds on the nose. This is the
 //     initiality commitment of Altenkirch–Kaposi–Kovács (finitary QIITs),
 //     transported to the proof-irrelevant setoid setting where the
-//     coherence tower degenerates. As with the injectivity rules,
-//     models that fail initiality are hereby excluded.
+//     coherence tower degenerates. Models that
+//     fail initiality are hereby excluded.
 
 ## Example
 
@@ -3366,8 +3284,8 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 
 ## Identity
 
-// ν 𝔽 is formed from its polynomial: two ν-types are the same exactly
-// when their polynomials are (ty-nu, ty-nu-inj), and polynomials are
+// ν 𝔽 is formed from its polynomial: two ν-types are the same
+// when their polynomials are (ty-nu), and polynomials are
 // compared as STRUCTURE — the polynomial rules state no law — so
 // sameness never unfolds the fixpoint into its body. ν 𝔽 and ⌊𝔽⌋(ν 𝔽)
 // are ISOMORPHIC (out one way; in, in the Notes, the other) and
@@ -3379,10 +3297,6 @@ i < |Φ₂|      Γ ⊦ τ : Φ₁ ⇒ Φ₂      Γ ⊦ ς : Φ₀ ⇒ Φ₁
 Γ ⊦ 𝔽 poly
 ----------------- (ty-nu)
 Γ ⊦ ν 𝔽 type
-
-Γ ⊦ ν 𝔽₀ ≐ ν 𝔽₁ type
----------------------- (ty-nu-inj)
-Γ ⊦ 𝔽₀ ≐ 𝔽₁ poly
 
 ## Elimination
 
