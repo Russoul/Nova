@@ -6,32 +6,35 @@
 // contexts. A MODEL is all that Core and Formers declare, and NOVA is
 // the initial model. The names after // on a line are the rules of
 // docs/NovaFoundation.nspec that the line gives.
-// Not yet here: the signature scheme (QIITs), the coinductive types,
-// and the morphisms of models that "initial" refers to.
+// Not yet here: the signature scheme (QIITs) and the morphisms of
+// models that "initial" refers to.
 //
 // META-THEORY. Extensional type theory. Set is a universe, one of a
 // tower whose levels are not written; = is the equality, a proposition,
 // and its proof ⋆ is written only inside a tuple; { x : X | φ } is a
-// subset; ℕ is the natural numbers.
+// subset; ℕ is the natural numbers; inductive sets exist.
 //
 // NOTATION. x ≜ e defines x. x : X declares x, a part of a model. A
 // bare proposition is a law. Parameters stand before ⊦, and a free
 // letter is an implicit parameter. A record is an iterated × of named
 // fields closed by (), and its elements are tuples; in a pattern _
 // stands for the fields not named, and w@(x, _) names the whole w and
-// its part x.
+// its part x; a pattern x ↦ e at a field binds the field's parameters,
+// the implicit ones too.
 
 # Syntax
 
 // A set, an element, a pattern or a parameter list, over the
 // foundation's grammar.
-M, X, Y, F, G, ℂ, 𝔻 ::= t | Γ | σ | Δ | ē | l̄ | ℓ | Σ
+M, X, Y, F, G, ℂ, 𝔻 ::= t | Γ | σ | Δ | ē | l̄ | ℓ | Σ | 𝔽
     | Set | Prop | _ | (M) | (M : M) | M → M | M × M | M M | M, M | M ↦ M | M@M
     | M = M | M ≅ M | M ≤ M | {M : M| M} | M[M] | M ∘ M | M^op | ⟨M, M⟩ | [M, M]
     | Category | Obj | Hom | id | assoc | unitL | unitR | Sets | M ⇝ M | to | from | Unique
-    | Terminal | ! | Initial | Coproduct | inl | inr | Psh | DPsh | ∫ M
+    | Terminal | ! | Initial | Coproduct | inl | inr | Alg | Coalg | Psh | DPsh | ∫ M
     | Ctxs | Ctx | M ⇒ M | Tys | Ty | Tms | Tm | Ext | Types | Rep
     | Π | Prf | El | ⌜_⌝ | inj₁ | inj₂ | S | class | M ≼ M | Tel | Sp
+    | ⟨⟩ | M .π₁ | M .π₂ | app | λ M | M ⊎ M | 𝟘-elim | ⊎-elim | ℕ-elim | quot-elim
+    | Poly | K | ⌊M⌋ | in | fold | out | corec
 𝒟 ::= M | M : M | M ≜ M | M ⊦ M | M ⊦ M : M
 
 # Concepts
@@ -82,6 +85,10 @@ Terminal ℂ ≜ (T : ℂ)
 
 Initial ℂ ≜ Terminal ℂ^op
 
+// SECTIONS. LEMMA: a map into an initial object has exactly one
+// section — p ∘ ! and any section are maps out of T.
+((T, !, _) : Initial ℂ) (p : ℂ(A, T)) ⊦ (!, _) : Unique { s : ℂ(T, A) | p ∘ s = id }
+
 Coproduct ℂ A B ≜ (X : ℂ)
                 × (inl : ℂ(A, X))
                 × (inr : ℂ(B, X))
@@ -90,6 +97,15 @@ Coproduct ℂ A B ≜ (X : ℂ)
                 × ([f, g] ∘ inr = g)
                 × ((h : ℂ(X, C)) → h = [h ∘ inl, h ∘ inr])
                 × ()
+
+## Algebras
+
+// The algebras and the coalgebras of F : ℂ ⇝ ℂ; id and ∘ are those of ℂ
+Alg F : Category
+Alg F ≜ ((A : ℂ) × ℂ(F A, A), (A, a) (B, b) ↦ { f : ℂ(A, B) | f ∘ a = b ∘ F f }, id, _∘_, ⋆, ⋆, ⋆, ())
+
+Coalg F : Category
+Coalg F ≜ ((A : ℂ) × ℂ(A, F A), (A, a) (B, b) ↦ { f : ℂ(A, B) | b ∘ f = F f ∘ a }, id, _∘_, ⋆, ⋆, ⋆, ())
 
 ## Presheaves
 
@@ -153,6 +169,7 @@ Ext Θ A ≜ (Γ ↦ (σ : Γ ⇒ Θ) × Tm Γ A[σ], τ (σ, a) ↦ (σ ∘ τ,
 // foundation's Γ ▷ A ⊦ B type, and B a its B[id, a].
 
 // The category of types
+Types : Category
 Types ≜ (Ty, A B ↦ (Tm A → Tm B), x ↦ x, g f ↦ (x ↦ g (f x)), ⋆, ⋆, ⋆, ())
 
 // A type whose elements are the set X
@@ -164,9 +181,15 @@ Rep X ≜ (A : Ty) × (Tm A ≅ X)
 
 // The elements of the type ARE a set built from Ty and Tm. to and from
 // are the eliminator and the constructor, the two laws β and η.
-(𝟙, _) : Rep ()                                               // ty-one, el-one-i, el-one-prop
-(B : Tm A → Ty) ⊦ (Σ A B, _) : Rep ((a : Tm A) × Tm (B a))    // ty-sigma, el-sigma-e₁, el-sigma-e₂, el-sigma-i
-(B : Tm A → Ty) ⊦ (Π A B, _) : Rep ((a : Tm A) → Tm (B a))    // ty-pi, el-pi-e, el-pi-i
+// ⟨⟩ and ⟨a, b⟩ are Nova's unit element and pair, which the foundation
+// writes () and (a, b): angle brackets build an element of a
+// represented object, round ones a tuple of the meta-theory. app f a
+// is Nova's application, which the foundation writes f a.
+(𝟙, (_, () ↦ ⟨⟩, _)) : Rep ()                                 // ty-one, el-one-i, el-one-prop
+(B : Tm A → Ty) ⊦ (Σ A B, (t ↦ (t .π₁, t .π₂), (a, b) ↦ ⟨a, b⟩, _)) : Rep ((a : Tm A) × Tm (B a))
+    // ty-sigma, el-sigma-e₁, el-sigma-e₂, el-sigma-i
+(B : Tm A → Ty) ⊦ (Π A B, (f ↦ (a ↦ app f a), g ↦ λ g, _)) : Rep ((a : Tm A) → Tm (B a))
+    // ty-pi, el-pi-e, el-pi-i
 
 ## Propositions
 
@@ -175,7 +198,7 @@ Prf : Tm Ω → Ty                                         // prop-lift
 (s t : Tm (Prf p)) → s = t                              // el-prf-prop
 (Tm (Prf p) → Tm (Prf q)) → (Tm (Prf q) → Tm (Prf p)) → p = q      // code-prop-eq
 (a b : Tm A) ⊦ (a ≡ b ∈ A) : Tm Ω                       // code-eq
-(a b : Tm A) ⊦ _ : Tm (Prf (a ≡ b ∈ A)) ≅ (a = b)       // el-reflect, el-eq-i
+(a b : Tm A) ⊦ (_, _ ↦ ⋆, _) : Tm (Prf (a ≡ b ∈ A)) ≅ (a = b)      // el-reflect, el-eq-i
 ∥A∥ : Tm Ω                                              // code-squash
 ⋆ : Tm A → Tm (Prf ∥A∥)                                 // el-squash-i
 _ : (Tm A → Tm (Prf q)) → Tm (Prf ∥A∥) → Tm (Prf q)     // el-squash-e-prf
@@ -185,35 +208,84 @@ _ : (Tm A → Tm (Prf q)) → Tm (Prf ∥A∥) → Tm (Prf q)     // el-squash-e
 ## Mapping out
 
 // Maps from the type into any type C are fixed by data on its
-// constructors. C ranges over Ty alone: Tm ℕ is not the ℕ of the
+// constructors. C ranges over Ty alone: Tm (A ⊎ B) is not a sum of the
 // meta-theory, since under a binder it has variables.
-(𝟘, _) : Initial Types                                  // ty-zero, el-zero-e
-(A ⊎ B, inj₁, inj₂, _) : Coproduct Types A B            // ty-sum, el-sum-i₁, el-sum-i₂
-
-ℕ : Ty      Z : Tm ℕ      S : Tm ℕ → Tm ℕ               // ty-nat, el-nat-z, el-nat-s
-(z : Tm C) (s : Tm C → Tm C) ⊦ _ : Unique { f : Tm ℕ → Tm C | (f Z = z) × ((n : Tm ℕ) → f (S n) = s (f n)) }
+(𝟘, 𝟘-elim, _) : Initial Types                          // ty-zero, el-zero-e
+(A ⊎ B, inj₁, inj₂, ⊎-elim, _) : Coproduct Types A B    // ty-sum, el-sum-i₁, el-sum-i₂
 
 (R : Tm A → Tm A → Tm Ω) ⊦ A / R : Ty                   // ty-quot
 class : Tm A → Tm (A / R)                               // el-quot-i
 Tm (Prf (R a b)) → class a = class b                    // el-quot-eq
-(f : Tm A → Tm C) ⊦ _ : ((a b : Tm A) → Tm (Prf (R a b)) → f a = f b)
+(f : Tm A → Tm C) ⊦ (_ ↦ (quot-elim f, _)) : ((a b : Tm A) → Tm (Prf (R a b)) → f a = f b)
     → Unique { g : Tm (A / R) → Tm C | (a : Tm A) → g (class a) = f a }
 
 // DEPENDENT ELIMINATION. LEMMA: each property above extends from a type
 // C to a family C : Tm X → Ty, with sections for maps — take the plain
 // property at Σ X C; the first projection of the map it gives is the
-// identity, by uniqueness. The unique sections are ⊎-elim (el-sum-e),
-// ℕ-elim (el-nat-e) and quot-elim (el-quot-e); existence is their β
-// rules, uniqueness their η rules. At ℕ:
-(C : Tm ℕ → Ty) (z : Tm (C Z)) (s : (n : Tm ℕ) → Tm (C n) → Tm (C (S n)))
-    ⊦ _ : Unique { f : (n : Tm ℕ) → Tm (C n) | (f Z = z) × ((n : Tm ℕ) → f (S n) = s n (f n)) }
+// identity, by uniqueness (SECTIONS, among such data). The unique
+// sections keep the names ⊎-elim (el-sum-e) and quot-elim (el-quot-e);
+// existence is their β rules, uniqueness their η rules.
+
+## Polynomials
+
+// The codes of the functors that have fixed points. Defined in every
+// model: Poly is the inductive set with the six constructors below.
+// Under Σ and Π a polynomial is a family, which the foundation writes
+// a × 𝔽 and a → 𝔽.
+Poly : Set
+𝕏 : Poly      K : Ty → Poly                             // poly-hole, poly-const
+(𝔽 𝔾 : Poly) ⊦ 𝔽 × 𝔾 : Poly                             // poly-prod
+(𝔽 𝔾 : Poly) ⊦ 𝔽 ⊎ 𝔾 : Poly                             // poly-sum
+(𝔽 : Tm A → Poly) ⊦ Σ A 𝔽 : Poly                        // poly-sigma
+(𝔽 : Tm A → Poly) ⊦ Π A 𝔽 : Poly                        // poly-pi
+
+// The functor of a polynomial, by recursion on it: on a type C
+// (ty-poly), on a map g (el-map). Its two laws are a LEMMA, by β and η
+// per former.
+⌊𝔽⌋ : Types ⇝ Types
+⌊𝕏⌋ C ≜ C                                 // ty-poly-hole
+⌊K A⌋ C ≜ A                               // ty-poly-const
+⌊𝔽 × 𝔾⌋ C ≜ Σ (⌊𝔽⌋ C) (_ ↦ ⌊𝔾⌋ C)         // ty-poly-prod
+⌊𝔽 ⊎ 𝔾⌋ C ≜ ⌊𝔽⌋ C ⊎ ⌊𝔾⌋ C                 // ty-poly-sum
+⌊Σ A 𝔽⌋ C ≜ Σ A (a ↦ ⌊𝔽 a⌋ C)             // ty-poly-sigma
+⌊Π A 𝔽⌋ C ≜ Π A (a ↦ ⌊𝔽 a⌋ C)             // ty-poly-pi
+
+⌊𝕏⌋ g x ≜ g x                                                           // el-map-hole
+⌊K A⌋ g x ≜ x                                                           // el-map-const
+⌊𝔽 × 𝔾⌋ g p ≜ ⟨⌊𝔽⌋ g (p .π₁), ⌊𝔾⌋ g (p .π₂)⟩                            // el-map-prod
+⌊𝔽 ⊎ 𝔾⌋ g ≜ ⊎-elim (x ↦ inj₁ (⌊𝔽⌋ g x)) (x ↦ inj₂ (⌊𝔾⌋ g x))            // el-map-sum
+⌊Σ A 𝔽⌋ g p ≜ ⟨p .π₁, ⌊𝔽 (p .π₁)⌋ g (p .π₂)⟩                            // el-map-sigma
+⌊Π A 𝔽⌋ g f ≜ λ (a ↦ ⌊𝔽 a⌋ g (app f a))                                 // el-map-pi
+
+## Fixed points
+
+// ℕ is the initial algebra of ⌊K 𝟙 ⊎ 𝕏⌋, whose value at C is 𝟙 ⊎ C;
+// fold c is the one map of algebras from ℕ to (C, c).
+((ℕ, in), (C, c) ↦ fold c, _) : Initial (Alg ⌊K 𝟙 ⊎ 𝕏⌋)                 // ty-nat
+Z ≜ in (inj₁ ⟨⟩)      S n ≜ in (inj₂ n)                                 // el-nat-z, el-nat-s
+
+// ℕ-ELIM, by SECTIONS. For C : Tm ℕ → Ty with z and s, Σ ℕ C is an
+// algebra and .π₁ a map of algebras from it to ℕ. fold into it is the
+// one section, so its .π₂ lies over n.
+(C : Tm ℕ → Ty) (z : Tm (C Z)) (s : (n : Tm ℕ) → Tm (C n) → Tm (C (S n))) ⊦
+    ℕ-elim z s : (n : Tm ℕ) → Tm (C n)                                          // el-nat-e
+ℕ-elim z s n ≜ (fold (⊎-elim (_ ↦ ⟨Z, z⟩) (t ↦ ⟨S (t .π₁), s (t .π₁) (t .π₂)⟩)) n) .π₂
+// LEMMA, by the laws of fold
+ℕ-elim z s Z = z      ℕ-elim z s (S n) = s n (ℕ-elim z s n)                     // el-nat-beta-z, el-nat-beta-s
+(f Z = z) → ((n : Tm ℕ) → f (S n) = s n (f n)) → f = ℕ-elim z s                 // el-nat-eta
+
+// ν 𝔽 is the terminal coalgebra of ⌊𝔽⌋; corec 𝔽 f is the one map of
+// coalgebras from (C, f) to it. The relator and el-nu-coind, a lemma of
+// the foundation, are not restated.
+(𝔽 : Poly) ⊦ ((ν 𝔽, out), (C, f) ↦ corec 𝔽 f, _) : Terminal (Coalg ⌊𝔽⌋)
+    // ty-nu, el-nu-e, el-nu-i, el-nu-beta, el-nu-eta
 
 ## Universes
 
 // The bound, a property. In Nova it is the least relation with the
 // clauses below.
 _≼_ : Ty → ℕ → Prop
-(𝕌 ℓ, El, ⌜_⌝, _) : Rep { A : Ty | A ≼ ℓ }      // ty-univ, univ-e, lvl-el, univ-i, univ-beta, univ-eta
+(𝕌 ℓ, (El, ⌜_⌝, _)) : Rep { A : Ty | A ≼ ℓ }    // ty-univ, univ-e, lvl-el, univ-i, univ-beta, univ-eta
 
 A ≼ ℓ → ℓ ≤ ℓ′ → A ≼ ℓ′                         // lvl-lift
 𝕌 ℓ ≼ ℓ + 1      Ω ≼ 1      Prf p ≼ 0           // lvl-univ, lvl-prop, lvl-prf
@@ -222,6 +294,15 @@ A ≼ ℓ → ((a : Tm A) → B a ≼ ℓ) → Π A B ≼ ℓ      // lvl-pi
 A ≼ ℓ → ((a : Tm A) → B a ≼ ℓ) → Σ A B ≼ ℓ      // lvl-sigma
 A ≼ ℓ → B ≼ ℓ → A ⊎ B ≼ ℓ                       // lvl-sum
 A ≼ ℓ → A / R ≼ ℓ                               // lvl-quot
+𝔽 ≼ ℓ → ν 𝔽 ≼ ℓ                                 // lvl-nu
+
+// The bound of a polynomial, by recursion on it
+𝕏 ≼ ℓ ≜ ()                                      // lvl-poly-hole
+K A ≼ ℓ ≜ A ≼ ℓ                                 // lvl-poly-const
+𝔽 × 𝔾 ≼ ℓ ≜ (𝔽 ≼ ℓ) × (𝔾 ≼ ℓ)                   // lvl-poly-prod
+𝔽 ⊎ 𝔾 ≼ ℓ ≜ (𝔽 ≼ ℓ) × (𝔾 ≼ ℓ)                   // lvl-poly-sum
+Σ A 𝔽 ≼ ℓ ≜ (A ≼ ℓ) × ((a : Tm A) → 𝔽 a ≼ ℓ)    // lvl-poly-sigma
+Π A 𝔽 ≼ ℓ ≜ (A ≼ ℓ) × ((a : Tm A) → 𝔽 a ≼ ℓ)    // lvl-poly-pi
 
 ## Telescopes, spines, records
 
@@ -238,5 +319,5 @@ Sp (A ◁ Δ) ≜ (e : Tm A) × Sp (Δ e)              // e, ē
 A ◁ Δ ≼ ℓ ≜ (A ≼ ℓ) × ((a : Tm A) → Δ a ≼ ℓ)    // lvl-tel-ext
 
 // l̄ is a list of n distinct labels
-(Δ : Tel n) ⊦ (Rec l̄ Δ, _) : Rep (Sp Δ)         // ty-rec, sp-rec-proj, el-rec-i, el-rec-eta
+(Δ : Tel n) ⊦ (Rec l̄ Δ, (t ↦ t.l̄, ē ↦ ⟨l̄ ↪ ē⟩, _)) : Rep (Sp Δ)      // ty-rec, sp-rec-proj, el-rec-i, el-rec-eta
 Δ ≼ ℓ → Rec l̄ Δ ≼ ℓ                             // lvl-rec
